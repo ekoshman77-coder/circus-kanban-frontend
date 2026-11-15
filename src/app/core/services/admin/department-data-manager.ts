@@ -65,7 +65,7 @@ export class DepartmentDataManager extends BaseQueueDataManager<DepartmentStateP
   // 🔄 REHYDRATION PATTERN (BaseQueueDataManager)
   // ==========================================================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchFromServer(): Observable<void> {
     return this.departmentRepo.getAll$().pipe(
       map((departmentsJson): void => {
         const departments = departmentsJson.map((d) => Department.fromJson(d));

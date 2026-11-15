@@ -33,7 +33,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
   protected abstract createStateProvider(): TProvider;
 
   public abstract executeQueueItem(item: QueueItem): Observable<any>;
-  protected abstract fetchFromServer(userId: string): Observable<void>;
+  protected abstract fetchFromServer(): Observable<void>;
 
   /** Lädt beim Start einmalig den Cache über den Provider */
   public loadInitialCache(): void {
@@ -41,15 +41,15 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
   }
 
   /** Erzwungener Fetch ohne Cooldown-Prüfung */
-  public forceFetchFromServer(userId: string = ''): Observable<void> {
-    return this.fetchFromServer(userId).pipe(
+  public forceFetchFromServer(): Observable<void> {
+    return this.fetchFromServer().pipe(
       tap(() => {
         this.lastFetchTimestamp = Date.now();
       })
     );
   }
 
-  public refreshDataIfStale(userId: string): Observable<boolean> {
+  public refreshDataIfStale(): Observable<boolean> {
     const now = Date.now();
     const diff = now - this.lastFetchTimestamp;
 
@@ -57,9 +57,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
      return of(true);
     }
 
-    this.logger.info(this.serviceName, `🔄 [Refresh] Starte regulären Fetch vom Server für User: ${userId}`);
-
-    return this.fetchFromServer(userId).pipe(
+    return this.fetchFromServer().pipe(
       tap(() => {
         if (this.queueService.hasPendingItems()) {
           this.logger.warn(this.serviceName, `⚠️ Server-Antwort verworfen, da ungesendete Offline-Items vorliegen.`);

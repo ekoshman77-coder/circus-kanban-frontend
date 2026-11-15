@@ -47,7 +47,7 @@ export class SanitizationDataManager extends BaseQueueDataManager<EmptyStateProv
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchFromServer(): Observable<void> {
     return of(undefined);
   }
 

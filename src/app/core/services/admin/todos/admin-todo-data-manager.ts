@@ -42,7 +42,7 @@ export class AdminTodoDataManagerService extends BaseQueueDataManager<AdminTodoS
   // ==========================================
   // 🔄 FETCH LOGIK (Online-Only / Direct Fetch)
   // ==========================================
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchFromServer(): Observable<void> {
     const setTodosAction: TodoAction = 'SET_TODOS'
     const emptyPayload = {
         todos: []
@@ -98,7 +98,7 @@ export class AdminTodoDataManagerService extends BaseQueueDataManager<AdminTodoS
         return
     }
     // Nutzt forceFetchFromServer aus der BaseClass (umgeht den Cooldown-Timer)
-    this.forceFetchFromServer(currentUserId).subscribe();
+    this.forceFetchFromServer().subscribe();
   }
 
 /**

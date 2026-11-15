@@ -95,7 +95,7 @@ export class UserService implements IAuthContext {
   }
 
   private loadGamificationFromBackend(userId: string): void {
-    this.userRepository.getGamification(userId).subscribe({
+    this.userRepository.getGamification().subscribe({
       next: (state) => this.updateGamification(state),
       error: (err) => {
         console.error('Fehler beim Laden der Gamification-Daten:', err);

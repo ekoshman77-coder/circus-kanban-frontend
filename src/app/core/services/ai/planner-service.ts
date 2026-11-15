@@ -260,7 +260,7 @@ public acceptRecommendation(action: AcceptAction, shouldActivate: boolean = true
   }
 
   // KI-Feedback wie gewohnt in die Queue einreihen
-  this.plannerDataManager.queueFeedback(currentUserId, action, []);
+  this.plannerDataManager.queueFeedback(action, []);
 }
 
   /**
@@ -268,7 +268,7 @@ public acceptRecommendation(action: AcceptAction, shouldActivate: boolean = true
    */
   public rejectRecommendation(action: RejectAction): void {
     const currentUserId = this.userService.getCurrentUserId() ?? '';
-    this.plannerDataManager.queueFeedback(currentUserId, null, [action]);
+    this.plannerDataManager.queueFeedback(null, [action]);
   }
 
   /**

@@ -106,8 +106,8 @@ export class NoteDataManagerService extends BaseQueueDataManager<NoteStateProvid
     return ids;
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    return this.noteRepository.getNotesByUserId(userId).pipe(
+  protected override fetchFromServer(): Observable<void> {
+    return this.noteRepository.getNotesByUserId().pipe(
       map((serverNotes: Note[]): void => {
         const notes = serverNotes.map((n) => Note.fromJson(n));
         this.stateProvider.applyActionPayload('SET_NOTES', notes);

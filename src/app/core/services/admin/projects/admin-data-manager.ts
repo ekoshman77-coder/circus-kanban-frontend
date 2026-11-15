@@ -45,7 +45,7 @@ export class AdminProjectDataManagerService extends BaseQueueDataManager<AdminPr
     // 🔄 REHYDRATION (Fetch vom Backend)
     // ==========================================
 
-    protected override fetchFromServer(userId: string): Observable<void> {
+    protected override fetchFromServer(): Observable<void> {
         if (!this.userService.isAdmin()) {
             this.stateProvider.applyActionPayload('SET_PROJECTS', []);
             return of(void 0);

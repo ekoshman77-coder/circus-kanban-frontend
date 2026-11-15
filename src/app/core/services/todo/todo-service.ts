@@ -324,7 +324,7 @@ export class TodoService {
   }
 
   public getServerCategories(userId: string): Observable<string[]> {
-    return this.todoRepository.getServerCategories(userId);
+    return this.todoRepository.getServerCategories();
   }
 
   public resetData(): void {

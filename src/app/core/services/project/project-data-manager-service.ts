@@ -163,7 +163,7 @@ public override executeQueueItem(item: QueueItem): Observable<any> {
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchFromServer(): Observable<void> {
     return this.projectRepository.getAllProjects().pipe(
       map((backendProjectsJson: IProjectJSON[]): void => {
         const liveProjects = backendProjectsJson.map((json) => Project.fromJson(json));
@@ -433,11 +433,11 @@ public trackMilestoneSelection(projectTitle: string, projectArea: string, milest
     this.queueService.enqueue(this.serviceName, 'TRACK_IGNORANCE', payload);
   }
 
-  public getDashboardStatistics(userId: string): Observable<ProjectDashboardStatsDTO> {
+  public getDashboardStatistics(): Observable<ProjectDashboardStatsDTO> {
     if (this.connectionService.isOffline()) {
       return throwError((): Error => new Error('OFFLINE_MODE'));
     }
-    return this.projectRepository.getDashboardStatistics(userId);
+    return this.projectRepository.getDashboardStatistics();
   }
 
   public override checkUnsavedData(): string | null {

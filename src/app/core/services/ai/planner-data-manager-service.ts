@@ -60,7 +60,7 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchFromServer(): Observable<void> {
     return of(undefined);
   }
 
@@ -75,7 +75,6 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
    * 🎯 Schiebt ein Runden-Feedback basierend auf unseren sauberen Actions in die Queue
    */
   public queueFeedback(
-    userId: string,
     acceptAction: AcceptAction | null,
     rejectActions: RejectAction[]
   ): void {
@@ -84,8 +83,6 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
 
     const payload: PlannerFeedbackPayload = {
       id: roundId,
-      userId,
-      roundId,
       acceptedTodo: acceptAction 
         ? { todoId: acceptAction.todoId, reason: acceptAction.reason ?? null } 
         : null,

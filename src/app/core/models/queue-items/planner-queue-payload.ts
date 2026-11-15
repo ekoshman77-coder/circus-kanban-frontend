@@ -8,8 +8,6 @@ export interface TodoFeedbackItem {
 }
 
 export interface PlannerFeedbackPayload extends SnapshotPayload {
-  userId: string;
-  roundId: string;
   acceptedTodo: TodoFeedbackItem | null; // 🟢 Jetzt ein Objekt mit ID und optionalem Grund!
   rejectedTodos: TodoFeedbackItem[];    // 🔴 Nutzt exakt dieselbe Struktur
 }

@@ -67,7 +67,7 @@ export class AdminTeamManager extends BaseQueueDataManager<AdminStateProvider> {
   // 🔄 REHYDRATION PATTERN
   // ==========================================================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchFromServer(): Observable<void> {
     return this.teamRepository.getAllUsersForAdminBoard$().pipe(
       map((members): void => {
         const userModels = members.map((m) => m.user);

@@ -148,12 +148,12 @@ public updateSettings(changes: Partial<UserSettings>): void {
     return of(true);
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    return this.userRepository.getSettings(userId).pipe(
+  protected override fetchFromServer(): Observable<void> {
+    return this.userRepository.getSettings().pipe(
       tap((dto: PlannerSettingsDto) => {
         // Current state behalten für lokale Felder wie workingTimeLeft / energy
         const current = this.stateProvider.getState();
-
+        const userId = this.authContext.getCurrentUserId()?? "";
         // DTO -> Domain Model Mapper
         const settings = new UserSettings(
           userId,

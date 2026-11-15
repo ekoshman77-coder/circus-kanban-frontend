@@ -13,20 +13,14 @@ export class GamificationRepository {
   /**
    * Sendet eine einzelne live beendete Fokus-Sitzung ans Backend
    */
-  public sendPomodoroSession(userId: string, payload: { todoId: string; count: number }): Observable<GamificationResult> {
-    return this.http.post<GamificationResult>(`${gamificationApiUrl}/session`, {
-      userId,
-      ...payload
-    });
+  public sendPomodoroSession(payload: { todoId: string; count: number }): Observable<GamificationResult> {
+    return this.http.post<GamificationResult>(`${gamificationApiUrl}/session`, payload);
   }
 
   /**
    * Sendet eine Liste von offline gesammelten Pomodoros als Paket (Bulk) ans Backend
    */
-  public sendPomodoroBulk(userId: string, sessions: Array<{ todoId: string; timestamp: number }>): Observable<GamificationResult> {
-    return this.http.post<GamificationResult>(`${gamificationApiUrl}/bulk`, {
-      userId,
-      sessions
-    });
+  public sendPomodoroBulk(sessions: Array<{ todoId: string; timestamp: number }>): Observable<GamificationResult> {
+    return this.http.post<GamificationResult>(`${gamificationApiUrl}/bulk`, sessions);
   }
 }

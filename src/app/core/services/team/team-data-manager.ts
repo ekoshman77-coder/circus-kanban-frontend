@@ -189,9 +189,8 @@ public updateCoffeeAccount(userId: string, newBalance: number, role: string, emo
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    const currentUserId = userId || this.userService.getCurrentUserId() || '';
-    return this.teamRepository.getAllDepartmentUsers$(currentUserId).pipe(
+  protected override fetchFromServer(): Observable<void> {
+    return this.teamRepository.getAllDepartmentUsers$().pipe(
       map((members: ProjectMember[]): void => {
         this.stateProvider.applyActionPayload('SET_MEMBERS', { members });
       })

@@ -107,7 +107,7 @@ public override enqueue(serviceName: QueueHandlerName, action: string, payload: 
     return from(handlers).pipe(
       concatMap((handler: IQueueHandler): Observable<boolean> => {
         console.log(`🔄 [LaborQueueFetch] 1 Versuch für Handler: ${handler.serviceName}`);
-        return handler.refreshDataIfStale(userId).pipe(
+        return handler.refreshDataIfStale().pipe(
           catchError((err: unknown): Observable<boolean> => {
             console.warn(`⚠️ [LaborQueueFetch] Handler ${handler.serviceName} fehlgeschlagen, weiter gehts:`, err);
             return of(false);

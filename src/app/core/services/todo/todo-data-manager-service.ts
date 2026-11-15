@@ -54,7 +54,7 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
     ])
       .pipe(
         filter(([user, status]) => user !== null && status === 'ONLINE'),
-        switchMap(([user]) => this.streakRepository.syncAndGetStreakInfo(user!.id))
+        switchMap(() => this.streakRepository.syncAndGetStreakInfo())
       )
       .subscribe({
         next: (streakInfo) => this.streakSignal.set(streakInfo),
@@ -202,8 +202,8 @@ public createTodo(todo: Todo): void {
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    return this.todoRepository.getRelevantTodos(userId).pipe(
+  protected override fetchFromServer(): Observable<void> {
+    return this.todoRepository.getRelevantTodos().pipe(
       map((serverTodos: Todo[]): void => {
         const mappedTodos = serverTodos.map((t) => new Todo(t));
         this.stateProvider.applyActionPayload('SET_TODOS', { todos: mappedTodos });
