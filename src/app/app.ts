@@ -26,6 +26,7 @@ import { TodoModalService } from './core/shared/components/todo-edit-component/t
 import { MorningPlannerComponent } from './features/morning-planner/morning-planner-component/morning-planner-component';
 import { PlannerService } from './core/services/ai/planner-service';
 import { GroupPlannerModalComponent } from './features/group-planner/group-planner-component/group-planner-component';
+import { ModalHostComponent } from './core/shared/components/modal-host-component/modal-host-component';
 
 @Component({
   selector: 'app-root',
@@ -45,6 +46,7 @@ import { GroupPlannerModalComponent } from './features/group-planner/group-plann
     TodoEditComponent,
     MorningPlannerComponent,
     GroupPlannerModalComponent,
+    ModalHostComponent
   ], 
   templateUrl: './app.html',
   styleUrl: './app.css'

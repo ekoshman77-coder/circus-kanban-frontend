@@ -10,7 +10,8 @@ export enum QueueHandlerName {
   ADMIN_PROJECT = 'Admin project',
   TEAM = 'Team',
   TODO = 'Todo',
+  WORK_LOG = "Work log",
   ADMIN_TODO = 'Admin todo',
   DRAFT = 'Draft', 
-  SANITIZATION = 'Sanitization'
+  SANITIZATION = 'Sanitization',
 }

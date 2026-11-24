@@ -14,6 +14,9 @@ import { EffortModalComponent } from '../effort-modal-component/effort-modal-com
 import { TodoModalService } from '../todo-edit-component/todo-modal-service';
 import { NotificationService } from '../../../services/notification/notification-service';
 import { PlannerService } from '../../../services/ai/planner-service';
+import { ModalWorkLogComponent } from '../modal-work-log/modal-work-log';
+import { ModalHostComponent } from '../modal-host-component/modal-host-component';
+import { ModalManagerService, ModalType } from '../../../services/modal-service/modal-manager-service';
 
 @Component({
   selector: 'app-todo-item',
@@ -42,7 +45,8 @@ export class TodoItemComponent {
   private userService = inject(UserService);
   private todoModalService = inject(TodoModalService);
   private notificationService = inject(NotificationService)
-  private plannerService = inject(PlannerService)
+  private plannerService = inject(PlannerService);
+  private modalManager = inject(ModalManagerService)
 
   public elementRef = inject(ElementRef);
 
@@ -64,6 +68,9 @@ export class TodoItemComponent {
   isEditingPoints = signal<boolean>(false);
   protected isOffline = computed(() => this.connectionService.isOffline());
   public isPopupOpen = computed(() => this.item().showEffortPopup());
+
+  // ⏱️ Neu: State für das Arbeitszeit-Modal an dieser Todo-Karte
+  public isWorkLogModalOpen = signal<boolean>(false);
 
   public assignedUser = computed<UserModel | null>(() => {
     const todo = this.item()?.todo;
@@ -176,4 +183,11 @@ export class TodoItemComponent {
 
     return todo.teamStatus === 'IN_PROGRESS' || todo.teamStatus === 'REVIEW';
   });
+
+  public openWorkLogModal() {
+    this.modalManager.open(ModalType.WORK_LOG, {
+      todoId: this.item().id,
+      todoTitle: this.item().task
+    });
+  }
 }

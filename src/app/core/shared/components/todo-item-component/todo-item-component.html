@@ -102,6 +102,13 @@
           <span class="custom-circle"></span>
         </label>
 
+        <!-- ⏱️ NEU: Schnellzugriff für Arbeitszeit auf der Todo-Karte -->
+        <button class="btn-utility btn-action-worklog" 
+                title="Arbeitszeit erfassen"
+                (click)="openWorkLogModal()">
+          ⏱️
+        </button>
+
         <button class="btn-utility btn-action-edit" 
                 [class.hidden-edit]="item().done" 
                 (click)="onEditClick()">

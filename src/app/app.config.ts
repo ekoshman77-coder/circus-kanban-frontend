@@ -25,6 +25,7 @@ import { DraftQueueDataManager } from './core/services/draft-chains/draft-data-m
 import { AdminProjectDataManagerService } from './core/services/admin/projects/admin-data-manager';
 import { AdminTodoDataManagerService } from './core/services/admin/todos/admin-todo-data-manager';
 import { SanitizationDataManager } from './core/services/ai/sanitization/sanitization-data-manager';
+import { WorkLogDataManagerService } from './core/services/todo/worklog/work-log-data-manager';
 
 const DATA_MANAGER_REGISTRY: Record<QueueHandlerName, Type<IQueueHandler>> = {
   // 1. Höchste Priorität: Hauptfunktionalitäten
@@ -37,6 +38,7 @@ const DATA_MANAGER_REGISTRY: Record<QueueHandlerName, Type<IQueueHandler>> = {
   [QueueHandlerName.PLANNER]: PlannerDataManagerService,
   [QueueHandlerName.FOCUS]: FocusDataManagerService,
   [QueueHandlerName.DRAFT]: DraftQueueDataManager,
+  [QueueHandlerName.WORK_LOG]: WorkLogDataManagerService,
   
   // 3. Nachgelagerte Stammdaten & Berechtigungen
   [QueueHandlerName.TEAM]: TeamDataManager,

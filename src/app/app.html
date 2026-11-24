@@ -72,6 +72,11 @@
             <span class="item-icon">🌅</span>
             <span class="item-text">Morning Blueprint</span>
           </a>
+
+          <a routerLink="/work-logs" routerLinkActive="active-dropdown-item" class="dropdown-item">
+            <span class="item-icon">🕒</span>
+            <span class="item-text">Zeiterfassung & Logs</span>
+          </a>
           
           @if (isAdmin()) {
           <div class="dropdown-divider"></div>
@@ -128,3 +133,5 @@
   </app-todo-edit>
 }
 <app-group-planner-modal></app-group-planner-modal>
+
+<app-modal-host></app-modal-host>

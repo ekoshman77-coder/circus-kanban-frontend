@@ -24,6 +24,8 @@ export class MasterDataService {
  
     public projectRoles = computed(() => this.masterData()?.projectRoles?? [])
 
+    public todoRoles = computed(() => this.masterData()?.todoRoles?? [])
+
     public otherRoles = computed(() => this.masterData()?.otherRoles?? [])
 
     public allRoles = computed(() => 

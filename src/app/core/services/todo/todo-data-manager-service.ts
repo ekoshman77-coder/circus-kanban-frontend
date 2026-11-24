@@ -34,7 +34,7 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
   public gamificationSignal = signal<GamificationResult | null>(null);
   public streakSignal = signal<StreakInfoDto | null>(null);
 
-    public get allTodosPool(): Signal<Todo[]> {
+  public get allTodosPool(): Signal<Todo[]> {
     return this.getSignal() as Signal<Todo[]>;
   }
 

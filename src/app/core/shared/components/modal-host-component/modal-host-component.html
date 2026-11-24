@@ -1,0 +1,10 @@
+@switch (modalManager.activeModal()) {
+  @case (ModalType.WORK_LOG) {
+    <app-modal-work-log 
+      [todoId]="modalManager.modalData()?.todoId" 
+      [todoTitle]="modalManager.modalData()?.todoTitle" 
+      (close)="modalManager.close()">
+    </app-modal-work-log>
+  }
+  <!-- Hier können später ganz entspannt weitere Modals folgen -->
+}

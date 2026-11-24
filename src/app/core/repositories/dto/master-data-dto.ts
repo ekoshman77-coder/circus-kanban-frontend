@@ -3,7 +3,8 @@ export interface MasterDataDto {
   allScopes: string[];
   departmentRoles: string[];
   projectRoles: string[];
-  otherRoles: string[]
+  otherRoles: string[];
+  todoRoles: string[];
   resources: string[];
   actions: string[];
   specializations: string[];

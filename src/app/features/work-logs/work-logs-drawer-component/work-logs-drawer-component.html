@@ -1,0 +1,76 @@
+@if (isShown()) {
+  <div class="backdrop" (click)="onCancel()"></div>
+}
+
+<aside class="work-log-panel" [class.open]="isShown()">
+  <button
+    type="button"
+    class="drawer-handle"
+    (click)="toggleDrawer()"
+    [attr.aria-label]="isShown() ? 'Panel schließen' : 'Zeit buchen öffnen'"
+  >
+    <span class="handle-icon">{{ isShown() ? '❯' : '⏱️' }}</span>
+    <span class="handle-label">{{ isShown() ? 'Zu' : 'Zeit +' }}</span>
+  </button>
+
+  <div class="header">
+    <div class="header-title">
+      <span class="eyebrow">⚡ ZEIT NACHTRAGEN</span>
+      <h2>Neuer Log-Eintrag</h2>
+    </div>
+    <button type="button" class="close" (click)="onCancel()" aria-label="Schließen">✕</button>
+  </div>
+
+  <div class="container">
+    <form [formGroup]="inputForm" (ngSubmit)="onSubmit()">
+      <div class="field-group">
+        <label for="todo-select">Aufgabe (Todo)</label>
+        <select id="todo-select" class="todo-select" formControlName="todo">
+          <option class="todo-option" [ngValue]="null">Todo wählen…</option>
+          @for (todo of filteredTodos(); track todo.id) {
+            <option class="todo-option" [ngValue]="todo">{{ todo.task }}</option>
+          }
+        </select>
+        @if (inputForm.controls.todo.touched && inputForm.controls.todo.invalid) {
+          <span class="error-hint">Bitte eine Aufgabe auswählen.</span>
+        }
+      </div>
+
+      <div class="field-group">
+        <label for="user-select">Teammitglied</label>
+        <select id="user-select" class="user-select" formControlName="user">
+          @for (user of users(); track user.id) {
+            <option class="user-option" [ngValue]="user">{{ user.fullName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="field-group">
+        <label for="role-select">Rolle im Todo</label>
+        <select id="role-select" class="role-select" formControlName="roleType">
+          <option value="" disabled>Rolle wählen…</option>
+          @for (role of roles(); track role) {
+            <option class="role-option" [value]="role">{{ role }}</option>
+          }
+        </select>
+        @if (inputForm.controls.roleType.touched && inputForm.controls.roleType.invalid) {
+          <span class="error-hint">Bitte eine Rolle auswählen.</span>
+        }
+      </div>
+
+      <div class="field-group">
+        <label for="time-select">Zeitaufwand</label>
+        <select id="time-select" class="time-select" formControlName="time">
+          @for (time of minutes; track time) {
+            <option class="time-option" [value]="time">{{ time | formatMinutes }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-cancel" (click)="onCancel()">Abbrechen</button>
+        <button type="submit" class="btn-submit">✓ Speichern</button>
+      </div>
+    </form>
+  </div>
+</aside>
