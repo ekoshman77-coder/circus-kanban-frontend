@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { PlannerRecommendationComponent } from '../../planner/planner-recommendation-component/planner-recommendation-component';
 import { PlannerService } from '../../../core/services/ai/planner-service';
 import { RecommendedTodoItem } from '../../../core/models/recommendation-view-models';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-group-planner-modal',
@@ -19,6 +20,7 @@ export class GroupPlannerModalComponent {
   public isLoading = signal<boolean>(false);
   public currentRoundId = signal<string>('');
   public currentRecommendations = signal<RecommendedTodoItem[]>([]);
+  public hasError = signal<boolean>(false);
 
   constructor() {
     // 🎯 Reagiert automatisch, sobald sich die Gruppe ändert oder das Modal getriggert wird
@@ -30,18 +32,27 @@ export class GroupPlannerModalComponent {
     });
   }
 
-  private loadRecommendations(group: string): void {
+private loadRecommendations(group: string): void {
     this.isLoading.set(true);
+    this.hasError.set(false);
 
-    this.plannerService.loadRecommendationsByGroup(group).subscribe({
+    this.plannerService.loadRecommendationsByGroup(group).pipe(
+      finalize(() => this.isLoading.set(false))
+    ).subscribe({
       next: (vm) => {
         if (vm) {
           this.currentRoundId.set(vm.roundId);
           this.currentRecommendations.set(vm.recommendations);
+        } else {
+          this.currentRoundId.set('');
+          this.currentRecommendations.set([]);
         }
       },
       error: (err) => {
         console.error('Fehler beim Laden im Modal:', err);
+        this.hasError.set(true);
+        this.currentRoundId.set('');
+        this.currentRecommendations.set([]);
       }
     });
   }
@@ -51,5 +62,6 @@ export class GroupPlannerModalComponent {
     this.currentRecommendations.set([]);
     this.currentRoundId.set('');
     this.plannerService.closePlannerModal();
+    this.hasError.set(false);
   }
 }

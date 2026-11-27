@@ -1,9 +1,11 @@
-import { WorkLogAction } from "../../../models/queue-items/work-log-queue-payload";
-import { WorkLog } from "../../../models/work-log";
-import { ArrayStateProvider } from "../../central-queue/state-providers/array-state-provider";
+import { WorkLogAction } from '../../../models/queue-items/work-log-queue-payload';
+import { WorkLog } from '../../../models/work-log';
+import { ArrayDbStateProvider } from '../../central-queue/state-providers/array-db-state-provider';
+import { StoreName } from '../../db-service/db-service';
 
-export class WorkLogStateProvider extends ArrayStateProvider<WorkLog> {
-  protected override storageKey = 'global_work_logs_pool';
+export class WorkLogStateProvider extends ArrayDbStateProvider<WorkLog> {
+  protected override storageKey = '';
+  protected override dbStoreName: StoreName = 'teamWorkLogs';
   protected modelStatic = WorkLog;
 
   constructor() {
@@ -22,9 +24,10 @@ export class WorkLogStateProvider extends ArrayStateProvider<WorkLog> {
 
       case 'CREATE_WORK_LOG': {
         if (payload?.workLog) {
-          const newLog = payload.workLog instanceof WorkLog
-            ? payload.workLog
-            : WorkLog.fromJson(payload.workLog);
+          const newLog =
+            payload.workLog instanceof WorkLog
+              ? payload.workLog
+              : WorkLog.fromJson(payload.workLog);
           this.addOrUpdateItem(newLog);
         }
         break;
@@ -37,7 +40,7 @@ export class WorkLogStateProvider extends ArrayStateProvider<WorkLog> {
           );
           this.applyAction((items) => [
             ...items.filter((log) => log.todoId !== payload.todoId),
-            ...freshLogs
+            ...freshLogs,
           ]);
         }
         break;

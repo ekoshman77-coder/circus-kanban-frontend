@@ -1,15 +1,14 @@
+import { AcceptReason, FeedbackDecision, RejectReason } from "../../repositories/dto/planner-feedback-dto";
 import { SnapshotPayload } from "./queue-item";
 
 export type PlannerQueueAction = 'SEND_FEEDBACK' | 'SNOOZE_TODO' | 'RETRAIN_AI';
 
-export interface TodoFeedbackItem {
-  todoId: string;
-  reason: string | null; // z. B. "motivation", "effort", "time" oder Ablehnungsgründe
-}
 
 export interface PlannerFeedbackPayload extends SnapshotPayload {
-  acceptedTodo: TodoFeedbackItem | null; // 🟢 Jetzt ein Objekt mit ID und optionalem Grund!
-  rejectedTodos: TodoFeedbackItem[];    // 🔴 Nutzt exakt dieselbe Struktur
+  roundId: string;
+  todoId: string;
+  decision: FeedbackDecision;
+  reason?: AcceptReason | RejectReason | null;
 }
 
 export interface SnoozePayload extends SnapshotPayload {

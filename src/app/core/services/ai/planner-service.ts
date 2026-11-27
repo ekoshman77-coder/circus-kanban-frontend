@@ -83,7 +83,7 @@ export class PlannerService extends BaseDataManager {
       modeCode: recItem.modeCode ?? 'STANDARD'
     };
   }
-  
+
   /**
    * 🎯 Nimmt eine unifizierte Server-Antwort entgegen und löst die darin enthaltenen IDs auf.
    */
@@ -98,7 +98,7 @@ export class PlannerService extends BaseDataManager {
     console.log('🔍 Service: Erfolgreich gemappte Items:', mappedItems);
 
     this.isLoading.set(false);
-    return { 
+    return {
       roundId: response.roundId,
       recommendations: mappedItems
     }
@@ -106,12 +106,12 @@ export class PlannerService extends BaseDataManager {
 
   private mapMorningRecommendationItem(item: MorningRecommendationItem): RecommendedTodoItem {
     console.log('🔍 Service: Rohe Server-Antwort empfangen:', item);
-   const mappedTodo = Todo.fromJson(item.todo);
-   return {
+    const mappedTodo = Todo.fromJson(item.todo);
+    return {
       todo: mappedTodo,
       plannerDetails: item.plannerDetails,
       modeCode: 'STANDARD'
-   }  
+    }
 
   }
   // --- Modal Steuerung ---
@@ -152,8 +152,8 @@ export class PlannerService extends BaseDataManager {
   }
 
   public retrainAi(): void {
-     this.plannerDataManager.queueRetrainAi();
-     this.notificationService.showNotification(
+    this.plannerDataManager.queueRetrainAi();
+    this.notificationService.showNotification(
       '🚀 KI-Weiterbildung wurde erfolgreich in die Warteschlange eingereiht!',
       'success'
     );
@@ -187,18 +187,18 @@ export class PlannerService extends BaseDataManager {
     this.isLoading.set(true);
 
     return this.aiRepository.getMorningRecommendation().pipe(
-       map(response => {
-         const roundId = response.roundId;
-         const recs = response.recommendations.map(rec => this.mapMorningRecommendationItem(rec))
-         const vm: PlannerRecommendationViewModel = {
-            roundId: roundId,
-            recommendations: recs
-         }
-         return vm
+      map(response => {
+        const roundId = response.roundId;
+        const recs = response.recommendations.map(rec => this.mapMorningRecommendationItem(rec))
+        const vm: PlannerRecommendationViewModel = {
+          roundId: roundId,
+          recommendations: recs
+        }
+        return vm
       }),
-       finalize(() => {
-         this.isLoading.set(false)
-       })
+      finalize(() => {
+        this.isLoading.set(false)
+      })
     )
   }
 
@@ -215,7 +215,7 @@ export class PlannerService extends BaseDataManager {
       finalize(() => {
         this.isLoading.set(false)
       })
-    ) 
+    )
   }
 
   /**
@@ -238,39 +238,55 @@ export class PlannerService extends BaseDataManager {
   /**
    * ✅ Todo Akzeptieren
    */
-public acceptRecommendation(action: AcceptAction, shouldActivate: boolean = true): void {
-  const currentUserId = this.userService.getCurrentUserId() ?? '';
+  public acceptRecommendation(action: AcceptAction, shouldActivate: boolean = true): void {
+    const currentUserId = this.userService.getCurrentUserId() ?? '';
 
-  if (shouldActivate) {
-    const todo = this.todoService.getTodoById(action.todoId);
-    if (todo) {
-      let updatedTodo = todo.cloneWith({ isStarted: true });
+    if (shouldActivate) {
+      const todo = this.todoService.getTodoById(action.todoId);
+      if (todo) {
+        let updatedTodo = todo.cloneWith({ isStarted: true });
 
-      // Wenn es ein offenes Team-/Projekt-Todo ist, dem User zuweisen und auf IN_PROGRESS setzen
-      if (todo.milestoneId && todo.milestoneId.trim() !== '' && (!todo.assignedUserId || todo.assignedUserId.trim() === '')) {
-        updatedTodo = updatedTodo.cloneWith({
-          assignedUserId: currentUserId,
-          teamStatus: 'IN_PROGRESS',
-          isStarted: true
-        });
+        // Wenn es ein offenes Team-/Projekt-Todo ist, dem User zuweisen und auf IN_PROGRESS setzen
+        if (todo.milestoneId && todo.milestoneId.trim() !== '' && (!todo.assignedUserId || todo.assignedUserId.trim() === '')) {
+          updatedTodo = updatedTodo.cloneWith({
+            assignedUserId: currentUserId,
+            teamStatus: 'IN_PROGRESS',
+            isStarted: true
+          });
+        }
+
+        this.todoService.updateTodo(updatedTodo);
       }
-
-      this.todoService.updateTodo(updatedTodo);
     }
-  }
 
-  // KI-Feedback wie gewohnt in die Queue einreihen
-  this.plannerDataManager.queueFeedback(action, []);
-}
+    this.plannerDataManager.queueFeedback(
+      action.roundId,
+      action.todoId,
+      'ACCEPT',
+      action.reason
+    );
+  }
 
   /**
    * ❌ Todo Ablehnen
    */
-  public rejectRecommendation(action: RejectAction): void {
-    const currentUserId = this.userService.getCurrentUserId() ?? '';
-    this.plannerDataManager.queueFeedback(null, [action]);
-  }
+public rejectRecommendation(action: RejectAction): void {
+    if ((action.reason as string) === 'snooze') {
+      this.snoozeRecommendation({
+        todoId: action.todoId,
+        durationInMin: 30
+      });
+      return;
+    }
 
+    this.plannerDataManager.queueFeedback(
+      action.roundId,
+      action.todoId,
+      'REJECT',
+      action.reason
+    );
+  }
+  
   /**
    * 💤 Todo Snoozen
    */

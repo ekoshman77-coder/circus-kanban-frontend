@@ -21,7 +21,7 @@ import { ModalManagerService, ModalType } from '../../../services/modal-service/
 @Component({
   selector: 'app-todo-item',
   standalone: true,
-  imports: [CommonModule, FormsModule, EffortModalComponent],
+  imports: [CommonModule, FormsModule],
   templateUrl: './todo-item-component.html',
   styleUrl: './todo-item-component.css',
   animations: [
@@ -67,7 +67,7 @@ export class TodoItemComponent {
 
   isEditingPoints = signal<boolean>(false);
   protected isOffline = computed(() => this.connectionService.isOffline());
-  public isPopupOpen = computed(() => this.item().showEffortPopup());
+
 
   // ⏱️ Neu: State für das Arbeitszeit-Modal an dieser Todo-Karte
   public isWorkLogModalOpen = signal<boolean>(false);
@@ -82,16 +82,6 @@ export class TodoItemComponent {
     return foundMember ? foundMember.user : null;
   });
 
-  public lastDeveloperUser = computed<UserModel | null>(() => {
-    const todo = this.item()?.todo;
-    const lastDevId = todo?.lastDeveloperId;
-    if (!lastDevId) return null;
-
-    const members = this.teamService.globalMembersSignal();
-    const foundMember = members.find(m => m.user.id === lastDevId);
-    return foundMember ? foundMember.user : null;
-  });
-
   selectPoints(newPoints: number) {
     if (this.isOffline()) return;
     const currentTodo = this.item();
@@ -100,7 +90,7 @@ export class TodoItemComponent {
       console.warn('⚠️ [TodoItem] Pausen-Todos (0 pts) können hier nicht geändert werden.');
       return;
     }
-    
+
     if (!currentTodo.todo.done && currentTodo.effort > 0) {
       this.todoService.updateTodoEffort(currentTodo.id, newPoints);
     }
@@ -117,20 +107,14 @@ export class TodoItemComponent {
     event.preventDefault();
 
     this.item().onTodoChecked(
-      this.todoService, 
-      this.userService.getCurrentUserId() ?? "",
+      this.todoService,
+      this.notificationService,
+      this.plannerService,
+      this.userService.getCurrentUserId() ?? '',
       (updatedTodo) => {
         this.reviewTriggered.emit(updatedTodo);
       }
     );
-  }
-
-  public onEffortConfirmed(devEffort: number, reviewerEffort: number): void {
-    if (!this.item().canEdit) {
-      console.warn("⚠️ Keine Berechtigung!");
-      return;
-    }
-    this.item().onEffortConfirmed(devEffort, reviewerEffort, this.todoService, this.notificationService, this.plannerService);
   }
 
   public onDropdownChange(event: Event): void {
@@ -144,10 +128,6 @@ export class TodoItemComponent {
     }
   }
 
-  public cancelEffortPopup() {
-    this.item().cancelEffortPopup();
-  }
-
   public onAssigneeSelected(userId: string | null): void {
     const currentTodo = this.item()?.todo;
     if (!currentTodo) return;
@@ -155,11 +135,8 @@ export class TodoItemComponent {
     const updatedTodo = Todo.fromTodo(currentTodo);
     updatedTodo.assignedUserId = userId;
 
-    if (updatedTodo.teamStatus === 'REVIEW') {
-       updatedTodo.reviewerId = userId;
-    }
-    console.log('onAssigneeSelected', updatedTodo)
-    
+     console.log('onAssigneeSelected', updatedTodo)
+
     this.todoService.updateTodo(updatedTodo, true);
     this.item().showAssigneePopup.set(false);
   }

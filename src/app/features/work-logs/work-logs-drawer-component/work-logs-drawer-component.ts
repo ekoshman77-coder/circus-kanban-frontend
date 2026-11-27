@@ -1,4 +1,5 @@
-import { Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, model, output } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { WorkLogService } from '../../../core/services/todo/worklog/work-log-service';
 import { TeamService } from '../../../core/services/team/team-service';
@@ -32,13 +33,18 @@ export class WorkLogsDrawerComponent {
   milestoneId = input<string>('');
 
   close = output<boolean>();
-
   isShown = model<boolean>(false);
 
   protected todos = this.todoService.teamTodos;
   protected roles = this.masterDataService.todoRoles;
   protected currentUser = this.userService.currentUser;
-  protected users = computed(() => this.teamService.globalMembersSignal().map(member => member.user));
+  protected users = computed(() =>
+    this.teamService.globalMembersSignal().map(member => member.user)
+  );
+
+  // Schnellauswahl-Werte in Minuten
+  protected readonly quickMinutes = [15, 30, 45, 60];
+  protected readonly minutes = Array.from({ length: 32 }, (_, i) => (i + 1) * 15);
 
   startTodoForForm = computed(() =>
     this.todoId() ? this.todos().find(todo => todo.id === this.todoId()) ?? null : null
@@ -51,8 +57,6 @@ export class WorkLogsDrawerComponent {
     }
     return this.users().find(user => user.id === targetId) ?? null;
   });
-
-  protected minutes = Array.from({ length: 32 }, (_, i) => (i + 1) * 15);
 
   filteredTodos = computed(() => {
     if (this.milestoneId()) {
@@ -75,6 +79,30 @@ export class WorkLogsDrawerComponent {
     time: [15, [Validators.required, Validators.min(1)]],
   });
 
+  // Macht Formularänderungen für computed() reaktiv
+  private formValues = toSignal(this.inputForm.valueChanges, {
+    initialValue: this.inputForm.getRawValue(),
+  });
+
+  // Ermittelt Projekt & Milestone zur aktuell ausgewählten Aufgabe
+  protected selectedTodoContext = computed(() => {
+    const selectedTodo = this.formValues().todo;
+    if (!selectedTodo?.milestoneId) {
+      return null;
+    }
+
+    for (const project of this.projectService.allProjectsPool()) {
+      const milestone = project.milestones?.find(ms => ms.id === selectedTodo.milestoneId);
+      if (milestone) {
+        return {
+          projectTitle: project.title,
+          milestoneTitle: milestone.title,
+        };
+      }
+    }
+    return null;
+  });
+
   constructor() {
     effect(() => {
       const isOpen = this.isShown();
@@ -92,6 +120,11 @@ export class WorkLogsDrawerComponent {
         ...(preselectedRole ? { roleType: preselectedRole } : {}),
       });
     });
+  }
+
+  protected selectQuickTime(minutes: number): void {
+    this.inputForm.controls.time.setValue(minutes);
+    this.inputForm.controls.time.markAsDirty();
   }
 
   protected onSubmit(): void {

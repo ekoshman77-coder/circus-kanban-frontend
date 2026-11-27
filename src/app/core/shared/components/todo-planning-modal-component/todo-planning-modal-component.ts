@@ -27,6 +27,7 @@ export class TodoPlanningModalComponent implements OnInit {
 
   closeModal = output<void>();
   todoPlanned = output<void>();
+  newTaskName = output<string>();
 
   // Das schlanke Formular – Validierung nur für den Titel!
   planningForm: FormGroup = this.fb.group({
@@ -128,9 +129,14 @@ public submitPlan(): void {
 
     // Automatisches Einsortieren ins Backlog (Pausen-Todos haben garantiert 0 Punkte)
     const finalEffort = this.todoMode() === QuickPanelMode.PAUSE ? 0 : values.effort;
+    const taskTitle = (values.task ?? '').trim();
+
+    if (!taskTitle) {
+      return
+    }
 
     this.todoService.createAndAddTodo({
-      task: values.task,
+      task: taskTitle,
       description: values.description || '',
       effort: finalEffort,
       dueDate: targetDate.getTime(),
@@ -139,6 +145,7 @@ public submitPlan(): void {
       isStarted: false
     });
 
+    this.newTaskName.emit(taskTitle);
     this.planningForm.reset({ task: '', description: '', effort: 1 });
     this.planningForm.get('effort')?.enable(); // Wieder aktivieren für den nächsten normalen Durchlauf
     this.todoPlanned.emit();

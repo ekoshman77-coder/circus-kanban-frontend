@@ -3,7 +3,7 @@
     <app-modal-work-log 
       [todoId]="modalManager.modalData()?.todoId" 
       [todoTitle]="modalManager.modalData()?.todoTitle" 
-      (close)="modalManager.close()">
+      (close)="modalManager.close($event)">
     </app-modal-work-log>
   }
   <!-- Hier können später ganz entspannt weitere Modals folgen -->

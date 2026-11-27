@@ -9,6 +9,9 @@ import { generateLocalId } from '../../../shared/constants/id-const';
 import { WorkLogPayload } from '../../../models/queue-items/work-log-queue-payload';
 import { QueueItem } from '../../../models/queue-items/queue-item';
 
+const DEFAULT_TEAM_LOG_DAYS = 60;
+const DAY_IN_MS = 24 * 60 * 60 * 1000;
+
 @Injectable({
   providedIn: 'root'
 })
@@ -18,7 +21,7 @@ export class WorkLogDataManagerService extends BaseQueueDataManager<WorkLogState
   public get allWorkLogsPool(): Signal<WorkLog[]> {
     return this.getSignal() as Signal<WorkLog[]>;
   }
-  
+
   constructor() {
     super(QueueHandlerName.WORK_LOG);
   }
@@ -27,38 +30,7 @@ export class WorkLogDataManagerService extends BaseQueueDataManager<WorkLogState
     return new WorkLogStateProvider();
   }
 
-  /**
-   * 1. UI fordert Logs für ein spezifisches Todo an:
-   * - Aus dem lokalen Cache, wenn vorhanden
-   * - Einmalig vom Server, wenn der Cache für dieses Todo noch leer ist
-   */
-  public getWorkLogsForTodo(todoId: string): Observable<WorkLog[]> {
-    const currentLogs = this.stateProvider.getState();
-    const existingLogsForTodo = currentLogs.filter(log => log.todoId === todoId);
-
-    if (existingLogsForTodo.length > 0) {
-      return of(existingLogsForTodo);
-    }
-
-    return this.workLogRepository.getWorkLogs(todoId).pipe(
-      map(serverLogs => {
-        this.stateProvider.applyActionPayload('SET_LOGS_FOR_TODO', { todoId, logs: serverLogs });
-        return serverLogs;
-      }),
-      catchError(err => {
-        console.warn(`⚠️ [WorkLogDataManager] Konnte Logs für Todo ${todoId} nicht laden:`, err);
-        return of([]);
-      })
-    );
-  }
-
-  /**
-   * 2. Neues WorkLog erfassen (Wird vom Service mit dem Domain-Model aufgerufen):
-   * - Setzt eine temporäre lokale ID (`local-...`), falls keine vorhanden ist
-   * - Macht ein sofortiges Optimistic Update im State
-   * - Schiebt die Anfrage in die zentrale Offline-Queue (inkl. displayInfo für die Draft-Box und userId für Delegation)
-   */
-  public addWorkLog(workLog: WorkLog, todoTitle: string): WorkLog {
+  public addWorkLog(workLog: WorkLog, todoTitle: string): void {
     if (!workLog.id || !workLog.id.startsWith('local-')) {
       workLog.id = workLog.id || generateLocalId();
     }
@@ -76,46 +48,25 @@ export class WorkLogDataManagerService extends BaseQueueDataManager<WorkLogState
       }
     };
 
-    // A) Sofortiges Optimistic Update im State (UI aktualisiert sich augenblicklich)
     this.stateProvider.applyActionPayload('CREATE_WORK_LOG', { workLog });
-
-    // B) In die zentrale Queue einreihen
-    this.queueService.enqueue(
-      this.serviceName,
-      'CREATE_WORK_LOG',
-      payload
-    );
-
-    return workLog;
+    this.queueService.enqueue(this.serviceName, 'CREATE_WORK_LOG', payload);
   }
 
-  /**
-   * 3. Hintergrund-Fetch (läuft, wenn die Queue leer ist):
-   * - Holt für alle Todos, die im Cache liegen, die frischen Daten gebatcht ab.
-   */
   protected override fetchFromServer(): Observable<void> {
-    const currentLogs = this.stateProvider.getState();
-    const uniqueTodoIds = Array.from(new Set(currentLogs.map(log => log.todoId)));
+    console.log('🧪 [WorkLogDataManager] repo da?', !!this.workLogRepository);
+    const to = Date.now();
+    const from = to - DEFAULT_TEAM_LOG_DAYS * DAY_IN_MS;
 
-    if (uniqueTodoIds.length === 0) {
-      return of(void 0);
-    }
-
-    return this.workLogRepository.getWorkLogsForTodos(uniqueTodoIds).pipe(
-      map(allFetchedLogs => {
-        this.stateProvider.applyActionPayload('SET_LOGS', { logs: allFetchedLogs });
-        return void 0;
+    return this.workLogRepository.getTeamWorkLogs({ from, to }).pipe(
+      map((serverLogs: WorkLog[]): void => {
+        this.stateProvider.applyActionPayload('SET_LOGS', { logs: serverLogs });
       }),
-      catchError(err => {
-        console.warn('⚠️ [WorkLogDataManager] Batch-Refresh fehlgeschlagen:', err);
+      catchError((err) => {
+        console.warn('⚠️ [WorkLogDataManager] Team-Logs Fetch fehlgeschlagen:', err);
         return of(void 0);
       })
     );
   }
-
-  // ==========================================
-  // 4. QUEUE HANDLER IMPLEMENTIERUNG
-  // ==========================================
 
   public override executeQueueItem(item: QueueItem): Observable<any> {
     if (item.action === 'CREATE_WORK_LOG') {
@@ -129,8 +80,6 @@ export class WorkLogDataManagerService extends BaseQueueDataManager<WorkLogState
     return of(null);
   }
 
-  // Hinweis: handleSuccessResult / ID-Ersatz läuft vollautomatisch über 
-  // die Basisklasse, da die Action mit 'CREATE_' beginnt!
   public override rollbackItem(item: QueueItem): void {
     if (item.action === 'CREATE_WORK_LOG') {
       if (item.payload?.id) {

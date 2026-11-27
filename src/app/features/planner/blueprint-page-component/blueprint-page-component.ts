@@ -108,13 +108,6 @@ export class BlueprintPageComponent implements OnInit {
   }
 
   onTodoRejected(action: RejectAction) {
-    if (action.reason === 'snooze') {
-      this.plannerService.snoozeRecommendation({
-        todoId: action.todoId,
-        durationInMin: 30
-      });
-    }
-
     this.rejectionsBuffer.update(list => [...list, action.todoId]);
     this.acceptedBuffer.update(list => list.filter(id => id !== action.todoId));
     this.blueprintStorage.persistBuffers(this.rejectionsBuffer(), this.acceptedBuffer());

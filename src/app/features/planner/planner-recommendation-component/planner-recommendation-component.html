@@ -1,13 +1,23 @@
 <div class="planner-panel">
-  <div class="recommendations-grid">
-    @for (rec of visibleList(); track rec.todo.id) {
-      <app-recommendation-card 
-        [item]="rec" 
-        [roundId]="roundId()"
-        [acceptText]="'🚀 Anpacken'"
-        (accepted)="onCardAccepted($event)"
-        (rejected)="onCardRejected($event)">
-      </app-recommendation-card>
-    }
-  </div>
+  @if (visibleList().length > 0) {
+    <div class="recommendations-grid">
+      @for (rec of visibleList(); track rec.todo.id) {
+        <app-recommendation-card 
+          [item]="rec" 
+          [roundId]="roundId()"
+          [acceptText]="'🚀 Anpacken'"
+          (accepted)="onCardAccepted($event)"
+          (rejected)="onCardRejected($event)">
+        </app-recommendation-card>
+      }
+    </div>
+  } @else {
+    <div class="planner-empty-state">
+      <p class="empty-title">🌿 Aktuell gibt es hier keine passenden Aufgaben.</p>
+      <p class="empty-subtitle">Alle Vorschläge sind abgelehnt oder es liegen gerade keine passenden Todos vor.</p>
+      <button type="button" class="empty-close-btn" (click)="sessionCompleted.emit(null)">
+        Schließen
+      </button>
+    </div>
+  }
 </div>

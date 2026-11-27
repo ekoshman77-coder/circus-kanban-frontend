@@ -32,7 +32,7 @@ export class ModalWorkLogComponent implements OnInit {
   );
 
   ngOnInit(): void {
-    this.worklogService.loadLogsForTodo(this.todoId());
+    this.worklogService.getLogsForTodo(this.todoId());
   }
 
   public todoWorkLogs = computed(() => {
@@ -72,6 +72,6 @@ export class ModalWorkLogComponent implements OnInit {
   }
 
   protected onClose() {
-    this.close.emit(true);
+    this.close.emit(false);
   }
 }

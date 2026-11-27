@@ -6,7 +6,9 @@ import { EmptyStateProvider } from '../central-queue/state-providers/empty-state
 import { PlannerFeedbackPayload, PlannerQueueAction, RetrainPlannerPayload, SnoozePayload } from '../../models/queue-items/planner-queue-payload';
 import { QueueHandlerName } from '../../enums/queue-handler-name';
 import { AiRepository } from '../../repositories/ai-repository';
-import { AcceptAction, RejectAction } from '../../models/recommendation-actions';
+import { AcceptAction, AcceptReason, RejectAction, RejectReason } from '../../models/recommendation-actions';
+import { FeedbackDecision, PlannerFeedbackDto } from '../../repositories/dto/planner-feedback-dto';
+import { generateLocalId } from '../../shared/constants/id-const';
 
 @Injectable({
   providedIn: 'root'
@@ -32,7 +34,13 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
     switch (action) {
       case 'SEND_FEEDBACK': {
         const payload = item.payload as PlannerFeedbackPayload;
-        return this.aiRepository.sendPlannerFeedback(payload);
+        const dto: PlannerFeedbackDto = {
+          roundId: payload.roundId,
+          todoId: payload.todoId,
+          decision: payload.decision,
+          reason: payload.reason ?? null
+        };
+        return this.aiRepository.sendPlannerFeedback(dto);
       }
 
       case 'SNOOZE_TODO': {
@@ -71,40 +79,36 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
   /**
    * 🎯 Schiebt ein explizites Runden-Feedback in die Queue (RoundId kommt direkt aus der UI-Aktion)
    */
-/**
-   * 🎯 Schiebt ein Runden-Feedback basierend auf unseren sauberen Actions in die Queue
-   */
+  /**
+     * 🎯 Schiebt ein Runden-Feedback basierend auf unseren sauberen Actions in die Queue
+     */
   public queueFeedback(
-    acceptAction: AcceptAction | null,
-    rejectActions: RejectAction[]
+    roundId: string,
+    todoId: string,
+    decision: FeedbackDecision,
+    reason?: AcceptReason | RejectReason | null
   ): void {
-    // Die roundId holen wir uns sicher direkt aus der jeweiligen Action
-    const roundId = acceptAction?.roundId ?? rejectActions[0]?.roundId ?? '';
-
     const payload: PlannerFeedbackPayload = {
-      id: roundId,
-      acceptedTodo: acceptAction 
-        ? { todoId: acceptAction.todoId, reason: acceptAction.reason ?? null } 
-        : null,
-      rejectedTodos: rejectActions.map(r => ({
-        todoId: r.todoId,
-        reason: r.reason
-      })),
+      id: generateLocalId(),
+      roundId,
+      todoId,
+      decision,
+      reason: reason ?? null,
       displayInfo: {
         category: 'KI-Planer',
-        title: 'Feedback zur Aufgabenplanung'
+        title: decision === 'ACCEPT' ? 'Aufgabe angenommen' : 'Aufgabe abgelehnt'
       }
     };
 
     this.queueService.enqueue(this.serviceName, 'SEND_FEEDBACK', payload);
   }
-  
+
   /**
    * 💤 Schiebt ein Snooze-Event unabhängig von Runden-IDs in die Queue
    */
   public queueSnooze(
-    todoId: string, 
-    durationInMin: number, 
+    todoId: string,
+    durationInMin: number,
     todoTitle?: string
   ): void {
     const payload: SnoozePayload = {
@@ -112,8 +116,8 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
       durationInMin,
       displayInfo: {
         category: 'Aufgabe verschieben',
-        title: todoTitle 
-          ? `"${todoTitle}" (${durationInMin} Min.)` 
+        title: todoTitle
+          ? `"${todoTitle}" (${durationInMin} Min.)`
           : `Aufgabe für ${durationInMin} Min. pausieren`
       }
     };

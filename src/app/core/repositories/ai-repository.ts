@@ -8,6 +8,7 @@ import { PlannerFeedbackPayload } from '../models/queue-items/planner-queue-payl
 import { PlannerGroupRecommendationPayload } from './dto/planner-group-recomendation-payload';
 import { PlannerRecommendationRequest } from '../models/planner-recommendation-request';
 import { DailyBlueprintResponse, MorningRecommendationsResponse, PlannerRecommendationsResponse } from './dto/planner-recommendation-response';
+import { PlannerFeedbackDto } from './dto/planner-feedback-dto';
 
 export interface MilestoneSuggestion {
   title: string;
@@ -92,9 +93,9 @@ export class AiRepository {
   /**
    * Sendet das präzise Runden-Feedback an den Server
    */
-  public sendPlannerFeedback(payload: PlannerFeedbackPayload): Observable<void> {
-    console.log("AiRepository:: Start sending feedback", payload) 
-    return this.http.post<void>(smartPlannerFeedbackUrl, payload);
+  public sendPlannerFeedback(dto: PlannerFeedbackDto): Observable<void> {
+    console.log("AiRepository:: Start sending feedback", dto);
+    return this.http.post<void>(smartPlannerFeedbackUrl, dto);
   }
   
   /**

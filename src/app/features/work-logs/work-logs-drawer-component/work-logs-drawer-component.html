@@ -8,9 +8,9 @@
     class="drawer-handle"
     (click)="toggleDrawer()"
     [attr.aria-label]="isShown() ? 'Panel schließen' : 'Zeit buchen öffnen'"
+    [title]="isShown() ? 'Schließen' : 'Zeit buchen'"
   >
-    <span class="handle-icon">{{ isShown() ? '❯' : '⏱️' }}</span>
-    <span class="handle-label">{{ isShown() ? 'Zu' : 'Zeit +' }}</span>
+    <span class="handle-chevron">{{ isShown() ? '›' : '‹' }}</span>
   </button>
 
   <div class="header">
@@ -36,6 +36,13 @@
         }
       </div>
 
+      @if (selectedTodoContext(); as ctx) {
+        <div class="context-hint">
+          <span class="context-hint__label">Kontext:</span>
+          <span class="context-hint__value">{{ ctx.projectTitle }} · {{ ctx.milestoneTitle }}</span>
+        </div>
+      }
+
       <div class="field-group">
         <label for="user-select">Teammitglied</label>
         <select id="user-select" class="user-select" formControlName="user">
@@ -59,7 +66,22 @@
       </div>
 
       <div class="field-group">
-        <label for="time-select">Zeitaufwand</label>
+        <div class="label-row">
+          <label for="time-select">Zeitaufwand</label>
+          <div class="quick-times" aria-label="Schnellauswahl Zeit">
+            @for (preset of quickMinutes; track preset) {
+              <button
+                type="button"
+                class="quick-chip"
+                [class.is-active]="inputForm.controls.time.value === preset"
+                (click)="selectQuickTime(preset)"
+              >
+                {{ preset | formatMinutes }}
+              </button>
+            }
+          </div>
+        </div>
+
         <select id="time-select" class="time-select" formControlName="time">
           @for (time of minutes; track time) {
             <option class="time-option" [value]="time">{{ time | formatMinutes }}</option>

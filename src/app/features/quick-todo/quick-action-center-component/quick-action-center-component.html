@@ -44,6 +44,7 @@
   [currentMilestoneId]="newMilestoneId()"
   [todoMode]="actuelModus()"
   (closeModal)="isModalOpen.set(false)" 
+  (newTaskName)="onNewTaskNameCreated($event)"
   (todoPlanned)="onTodoModalPlanned()">
 </app-todo-planning-modal-component>
 }

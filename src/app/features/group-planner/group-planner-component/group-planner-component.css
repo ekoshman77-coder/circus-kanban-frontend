@@ -103,3 +103,34 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+.planner-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 180px;
+  text-align: center;
+  color: #334155;
+  font-size: 1rem;
+}
+
+.planner-empty-state p {
+  margin: 0;
+}
+
+.planner-empty-state .btn-secondary {
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.planner-empty-state .btn-secondary:hover {
+  background: #e2e8f0;
+}

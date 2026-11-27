@@ -5,6 +5,7 @@ import { UserService } from '../user/user-service';
 import { TodoDataManagerService } from './todo-data-manager-service';
 import { TodoRepository } from '../../repositories/todo-repository';
 import { NotificationService } from '../notification/notification-service';
+import { WorkLogService } from './worklog/work-log-service';
 
 export enum Filter {
   ALL = 'all',
@@ -39,6 +40,7 @@ export class TodoService {
   private userService = inject(UserService);
   private todoRepository = inject(TodoRepository);
   private notificationService = inject(NotificationService);
+  private workLogService = inject(WorkLogService)
 
   // --- REAKTIVER STATE (SIGNALS & GLOBAL POOL) ---
   private allTodosPool = this.dataManager.allTodosPool;
@@ -60,6 +62,11 @@ export class TodoService {
   // Spiegelung des Gamification-Signals aus dem DataManager
   public latestGamificationResult = this.dataManager.gamificationSignal;
 
+  public privateTodos = computed(() => this.allTodos().filter(t => !t.milestoneId));
+  public milestoneBoardTodos = computed(() => this.allTodos());
+  public teamTodos = computed(() => this.allTodos().filter(t => !!t.milestoneId));
+
+
   // --- COMPUTED STATES FOR BOARDS ---
   public openTodosOnly = computed(() => this.todosSignal().filter(t => !t.done));
   public allTodos = computed(() => this.allTodosPool());
@@ -74,31 +81,37 @@ export class TodoService {
     });
   });
 
-  public completedTeamHistoryTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) return [];
+public completedTeamHistoryTodos = computed(() => {
+  const currentUserId = this.userService.getCurrentUserId();
+  if (!currentUserId) return [];
 
-    return this.allTodos().filter(t => {
-      if (!t.milestoneId) return false;
-      return t.lastDeveloperId === currentUserId && (t.done || t.teamStatus === 'DONE');
-    });
+  const loggedTodoIds = new Set(
+    this.workLogService.allLogs()
+      .filter(log => log.userId === currentUserId)
+      .map(log => log.todoId)
+  );
+
+  return this.allTodos().filter(t => {
+    if (!t.milestoneId) return false;
+    return loggedTodoIds.has(t.id) && (t.done || t.teamStatus === 'DONE');
   });
+});
 
-  public privateTodos = computed(() => this.allTodos().filter(t => !t.milestoneId));
-  public milestoneBoardTodos = computed(() => this.allTodos());
-  public teamTodos = computed(() => this.allTodos().filter(t => !!t.milestoneId));
+public userContributionTodos = computed(() => {
+  const currentUserId = this.userService.getCurrentUserId();
+  if (!currentUserId) return [];
 
-  public userContributionTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) return [];
+  const loggedTodoIds = new Set(
+    this.workLogService.allLogs()
+      .filter(log => log.userId === currentUserId)
+      .map(log => log.todoId)
+  );
 
-    return this.allTodos().filter(t => {
-      if (!t.milestoneId || t.assignedUserId === currentUserId) return true;
-      const wasDeveloper = t.lastDeveloperId === currentUserId && (t.done || t.teamStatus === 'DONE');
-      const wasReviewer = t.reviewerId === currentUserId;
-      return wasDeveloper || wasReviewer;
-    });
+  return this.allTodos().filter(t => {
+    if (!t.milestoneId || t.assignedUserId === currentUserId) return true;
+    return loggedTodoIds.has(t.id);
   });
+});
 
   // --- COMPUTED STATES & FILTERING ---
   public isListEmpty = computed(() => this.todosSignal().length === 0);

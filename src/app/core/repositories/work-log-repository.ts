@@ -5,6 +5,11 @@ import { todoApiUrl } from './links';
 import { WorkLogBatchResponseDto, WorkLogEntryJson, WorkLogRequest, WorkLogResponseDto, WorkLogResponseItemDto } from './dto/work-log-dto';
 import { WorkLog } from '../models/work-log';
 
+export interface TeamWorkLogsRange {
+    from: number;
+    to: number;
+}
+
 @Injectable({
     providedIn: 'root'
 })
@@ -19,7 +24,7 @@ export class WorkLogRepository {
                     ...json,
                     todoId
                 }
-                return WorkLog.fromJson(json)
+                return WorkLog.fromJson(entryJson)
             }
             ))
         );
@@ -38,6 +43,29 @@ export class WorkLogRepository {
         );
     }
 
+    public getTeamWorkLogs(range: TeamWorkLogsRange): Observable<WorkLog[]> {
+        const params = new HttpParams()
+            .set('from', range.from.toString())
+            .set('to', range.to.toString());
+        console.log("getTeamWorkLogs", params) 
+        return this.http.get<WorkLogBatchResponseDto>(`${todoApiUrl}/worklogs/team`, { params }).pipe(
+            map(response => {
+                const allLogs: WorkLog[] = [];
+                const grouped = response?.workLogsByTodoId ?? {};
+
+                Object.keys(grouped).forEach(todoId => {
+                    const dtos = grouped[todoId] ?? [];
+                    dtos.forEach(dto => {
+                        const json: WorkLogEntryJson = { ...dto, todoId };
+                        allLogs.push(WorkLog.fromJson(json));
+                    });
+                });
+
+                return allLogs;
+            })
+        );
+    }
+    
     // 🚀 Der neue Batch-Abruf mit starker Typisierung durch WorkLogBatchResponseDto
     public getWorkLogsForTodos(todoIds: string[]): Observable<WorkLog[]> {
         const params = new HttpParams().set('todoIds', todoIds.join(','));
