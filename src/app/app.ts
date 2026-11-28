@@ -45,7 +45,6 @@ import { ModalHostComponent } from './core/shared/components/modal-host-componen
     GraduationModalComponent,
     TodoEditComponent,
     MorningPlannerComponent,
-    GroupPlannerModalComponent,
     ModalHostComponent
   ], 
   templateUrl: './app.html',

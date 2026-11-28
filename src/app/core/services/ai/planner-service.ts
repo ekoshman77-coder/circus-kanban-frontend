@@ -11,6 +11,7 @@ import { TodoService } from '../todo/todo-service';
 import { DailyBlueprintViewModel, PlannerRecommendationViewModel, RecommendedTodoItem } from '../../models/recommendation-view-models';
 import { catchError, finalize, map, Observable, of, tap } from 'rxjs';
 import { NotificationService } from '../notification/notification-service';
+import { ModalManagerService, ModalType } from '../modal-service/modal-manager-service';
 
 @Injectable({
   providedIn: 'root'
@@ -22,11 +23,11 @@ export class PlannerService extends BaseDataManager {
   private connectionService = inject(ConnectionService);
   private plannerDataManager = inject(PlannerDataManagerService);
   private notificationService = inject(NotificationService)
+  private modalManager = inject(ModalManagerService);
 
   //  public readonly activeRoundId = signal<string | null>(null);
   public readonly isLoading = signal<boolean>(false);
   public readonly showMorningModal = signal<boolean>(false);
-  public readonly showPlannerModal = signal<boolean>(false);
   public readonly currentPlannerGroup = signal<string>("")
 
   private allTodos = this.todoService.allTodos
@@ -143,12 +144,13 @@ export class PlannerService extends BaseDataManager {
   }
 
   public closePlannerModal(): void {
-    this.showPlannerModal.set(false);
+    this.currentPlannerGroup.set('');
+    this.modalManager.close();
   }
 
   public openPlannerModal(group: string): void {
     this.currentPlannerGroup.set(group);
-    this.showPlannerModal.set(true)
+    this.modalManager.open(ModalType.GROUP_PLANNER);
   }
 
   public retrainAi(): void {

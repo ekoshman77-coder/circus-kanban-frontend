@@ -4,7 +4,8 @@ import { Injectable, signal } from '@angular/core';
 export enum ModalType {
   WORK_LOG = 'WORK_LOG',
   TODO_EDIT = 'TODO_EDIT',
-  EFFORT = 'EFFORT'
+  EFFORT = 'EFFORT',
+  GROUP_PLANNER = 'GROUP_PLANNER'
 }
 
 @Injectable({

@@ -6,5 +6,12 @@
       (close)="modalManager.close($event)">
     </app-modal-work-log>
   }
+
+  @case (ModalType.GROUP_PLANNER) {
+    <app-group-planner-modal 
+      (close)="modalManager.close()">
+    </app-group-planner-modal>
+  }
+  
   <!-- Hier können später ganz entspannt weitere Modals folgen -->
 }

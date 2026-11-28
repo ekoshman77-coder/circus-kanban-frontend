@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, OnInit, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { PlannerRecommendationComponent } from '../../planner/planner-recommendation-component/planner-recommendation-component';
 import { PlannerService } from '../../../core/services/ai/planner-service';
@@ -13,8 +13,10 @@ import { finalize } from 'rxjs';
   styleUrl: './group-planner-component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class GroupPlannerModalComponent {
+export class GroupPlannerModalComponent implements OnInit {
   public plannerService = inject(PlannerService);
+
+  public close = output<void>();
 
   // Lokaler State für die Modal-Daten
   public isLoading = signal<boolean>(false);
@@ -22,17 +24,14 @@ export class GroupPlannerModalComponent {
   public currentRecommendations = signal<RecommendedTodoItem[]>([]);
   public hasError = signal<boolean>(false);
 
-  constructor() {
-    // 🎯 Reagiert automatisch, sobald sich die Gruppe ändert oder das Modal getriggert wird
-    effect(() => {
-      const group = this.plannerService.currentPlannerGroup();
-      if (group) {
-        this.loadRecommendations(group);
-      }
-    });
+  ngOnInit(): void {
+    const group = this.plannerService.currentPlannerGroup();
+    if (group) {
+      this.loadRecommendations(group);
+    }
   }
 
-private loadRecommendations(group: string): void {
+  private loadRecommendations(group: string): void {
     this.isLoading.set(true);
     this.hasError.set(false);
 
@@ -63,5 +62,6 @@ private loadRecommendations(group: string): void {
     this.currentRoundId.set('');
     this.plannerService.closePlannerModal();
     this.hasError.set(false);
+    this.close.emit()
   }
 }
