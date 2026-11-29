@@ -52,20 +52,21 @@ export class WorkLogDataManagerService extends BaseQueueDataManager<WorkLogState
     this.queueService.enqueue(this.serviceName, 'CREATE_WORK_LOG', payload);
   }
 
-  protected override fetchFromServer(): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<WorkLog[]> {
     console.log('🧪 [WorkLogDataManager] repo da?', !!this.workLogRepository);
     const to = Date.now();
     const from = to - DEFAULT_TEAM_LOG_DAYS * DAY_IN_MS;
 
     return this.workLogRepository.getTeamWorkLogs({ from, to }).pipe(
-      map((serverLogs: WorkLog[]): void => {
-        this.stateProvider.applyActionPayload('SET_LOGS', { logs: serverLogs });
-      }),
       catchError((err) => {
         console.warn('⚠️ [WorkLogDataManager] Team-Logs Fetch fehlgeschlagen:', err);
-        return of(void 0);
+        return of([]);
       })
     );
+  }
+
+  protected override writeFetchedData(logs: WorkLog[]): void {
+    this.stateProvider.applyActionPayload('SET_LOGS', { logs });
   }
 
   public override executeQueueItem(item: QueueItem): Observable<any> {

@@ -66,12 +66,12 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
     return new TodoStateProvider();
   }
 
-  
+
   // ==========================================
   // PUBLIC ACTIONS (Optimistic Updates + Queue)
   // ==========================================
 
-public createTodo(todo: Todo): void {
+  public createTodo(todo: Todo): void {
     const snapshot = this.stateProvider.createSnapshot();
 
     this.stateProvider.applyActionPayload('CREATE', { todo });
@@ -156,7 +156,7 @@ public createTodo(todo: Todo): void {
     };
     this.queueService.enqueue(this.serviceName, 'BULK_DELETE_ALL', payload);
   }
-  
+
   // ==========================================
   // QUEUE EXECUTION & FETCH
   // ==========================================
@@ -202,13 +202,15 @@ public createTodo(todo: Todo): void {
     }
   }
 
-  protected override fetchFromServer(): Observable<void> {
+  // In TodoDataManagerService
+  protected override fetchRawDataFromServer(): Observable<Todo[]> {
     return this.todoRepository.getRelevantTodos().pipe(
-      map((serverTodos: Todo[]): void => {
-        const mappedTodos = serverTodos.map((t) => new Todo(t));
-        this.stateProvider.applyActionPayload('SET_TODOS', { todos: mappedTodos });
-      })
+      map((serverTodos: Todo[]) => serverTodos.map((t) => new Todo(t)))
     );
+  }
+
+  protected override writeFetchedData(todos: Todo[]): void {
+    this.stateProvider.applyActionPayload('SET_TODOS', { todos });
   }
 
   public override checkAndReplaceIds(item: QueueItem, localId: string, serverId: string): void {

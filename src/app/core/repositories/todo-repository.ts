@@ -8,6 +8,7 @@ import { TodoUpdateResponse } from './dto/dto-interface';
 import { ITodoJSON } from './dto/todo-json';
 import { AdminTodoFilter } from './dto/admin-todo-filter';
 import { ISanitizationFeedbackDTO } from './dto/senisitive-feedback-dto';
+import { IAdminTodosResponseDTO } from './dto/admin-todos-dto';
 
 
 @Injectable({
@@ -144,5 +145,12 @@ export class TodoRepository {
    */
   public sendSanitizationFeedback(feedbackDto: ISanitizationFeedbackDTO): Observable<void> {
     return this.http.post<void>(`${sanitizeApiUrl}/apply`, feedbackDto);
+  }
+
+  /**
+   * 👑 Admin: Alle aktiven und gelöschten Admin-To-Dos in zwei separaten Listen laden
+   */
+  public getAllAdminTodos(): Observable<IAdminTodosResponseDTO> {
+    return this.http.get<IAdminTodosResponseDTO>(`${todoApiUrl}/admin`);
   }
 }  

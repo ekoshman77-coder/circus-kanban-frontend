@@ -68,9 +68,11 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<void> {
     return of(undefined);
   }
+
+  protected override writeFetchedData(_data: unknown): void {}
 
   // ==========================================
   // 📝 QUEUE AKTIONEN SCHIEBEN

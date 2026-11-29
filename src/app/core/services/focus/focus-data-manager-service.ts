@@ -92,9 +92,11 @@ export class FocusDataManagerService extends BaseQueueDataManager<EmptyStateProv
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<void> {
     return of(undefined);
   }
+
+  protected override writeFetchedData(_data: unknown): void {}
 
   // ==========================================
   // 📝 PUBLIC API METHODEN (Für FocusService / Queue)

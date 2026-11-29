@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 
-export type StoreName = 'teamWorkLogs' | 'todos' | 'users' | 'syncMeta';
+export type StoreName = 'teamWorkLogs' | 'todos' | 'adminTodos' | 'users' | 'syncMeta';
 
 export interface MetaRecord {
   key: string;
@@ -10,7 +10,7 @@ export interface MetaRecord {
 @Injectable({ providedIn: 'root' })
 export class DbService {
   private readonly dbName = 'worklog_app_db';
-  private readonly dbVersion = 1;
+  private readonly dbVersion = 2;
   private dbPromise: Promise<IDBDatabase> | null = null;
 
   private isSupported(): boolean {
@@ -42,6 +42,12 @@ export class DbService {
         if (!db.objectStoreNames.contains('todos')) {
           const todosStore = db.createObjectStore('todos', { keyPath: 'id' });
           todosStore.createIndex('by_projectId', 'projectId', { unique: false });
+        }
+
+        if (!db.objectStoreNames.contains('adminTodos')) {
+          const adminTodosStore = db.createObjectStore('adminTodos', { keyPath: 'id' });
+          adminTodosStore.createIndex('by_userId', 'userId', { unique: false });
+          adminTodosStore.createIndex('by_isArchived', 'isArchived', { unique: false });
         }
 
         if (!db.objectStoreNames.contains('users')) {
@@ -151,7 +157,7 @@ private async runTransaction<T>(
    */
   async clearAll(): Promise<void> {
     if (!this.isSupported()) return;
-    const allStores: StoreName[] = ['teamWorkLogs', 'todos', 'users', 'syncMeta'];
+    const allStores: StoreName[] = ['teamWorkLogs', 'todos', 'adminTodos', 'users', 'syncMeta'];
     await this.runTransaction<void>(allStores, 'readwrite', (stores) => {
       const requests = allStores.map(
         (name) =>

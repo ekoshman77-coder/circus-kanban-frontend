@@ -5,6 +5,8 @@ import { AiRepository } from '../../repositories/ai-repository';
 import { ConnectionService } from '../connection/connection-service';
 import { PlannerDataManagerService } from './planner-data-manager-service';
 import { TodoService } from '../todo/todo-service';
+import { NotificationService } from '../notification/notification-service';
+import { ModalManagerService } from '../modal-service/modal-manager-service';
 import { Todo } from '../../models/todo';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { of } from 'rxjs';
@@ -18,6 +20,8 @@ describe('PlannerService (Vitest - Strictly Typed)', () => {
   let mockConnectionService: Partial<ConnectionService>;
   let mockPlannerDataManager: Partial<PlannerDataManagerService>;
   let mockTodoService: Partial<TodoService>;
+  let mockNotificationService: Partial<NotificationService>;
+  let mockModalManager: Partial<ModalManagerService>;
 
   const sampleTodo = new Todo({
     id: 'todo-123',
@@ -38,7 +42,9 @@ describe('PlannerService (Vitest - Strictly Typed)', () => {
     };
 
     mockTodoService = {
-      allTodos: signal<Todo[]>([sampleTodo])
+      allTodos: signal<Todo[]>([sampleTodo]),
+      getTodoById: vi.fn().mockReturnValue(sampleTodo),
+      updateTodo: vi.fn()
     };
 
     mockAiRepository = {
@@ -57,7 +63,18 @@ describe('PlannerService (Vitest - Strictly Typed)', () => {
 
     mockPlannerDataManager = {
       queueFeedback: vi.fn(),
-      queueSnooze: vi.fn()
+      queueSnooze: vi.fn(),
+      queueRetrainAi: vi.fn()
+    };
+
+    mockNotificationService = {
+      showNotification: vi.fn(),
+      showActionNotification: vi.fn()
+    };
+
+    mockModalManager = {
+      open: vi.fn(),
+      close: vi.fn()
     };
 
     TestBed.configureTestingModule({
@@ -67,7 +84,9 @@ describe('PlannerService (Vitest - Strictly Typed)', () => {
         { provide: ConnectionService, useValue: mockConnectionService },
         { provide: AiRepository, useValue: mockAiRepository },
         { provide: PlannerDataManagerService, useValue: mockPlannerDataManager },
-        { provide: TodoService, useValue: mockTodoService }
+        { provide: TodoService, useValue: mockTodoService },
+        { provide: NotificationService, useValue: mockNotificationService },
+        { provide: ModalManagerService, useValue: mockModalManager }
       ]
     });
 
@@ -96,20 +115,20 @@ describe('PlannerService (Vitest - Strictly Typed)', () => {
         expect(vm?.recommendations.length).toBe(1);
         expect(vm?.recommendations[0].todo.task).toBe('Räume deinen Schreibtisch auf');
         expect(service.isLoading()).toBe(false);
-        
       });
     });
   });
 
   describe('Feedback and Snooze Actions', () => {
     it('sollte akzeptierte Empfehlungen an den DataManager übergeben', () => {
-      const action = { roundId: 'round-abc', todoId: 'todo-123' };
-      service.acceptRecommendation(action);
+      const action = { roundId: 'round-abc', todoId: 'todo-123', reason: 'select_easy' as const };
+      service.acceptRecommendation(action, false);
 
       expect(mockPlannerDataManager.queueFeedback).toHaveBeenCalledWith(
-        'user-999',
-        action,
-        []
+        'round-abc',
+        'todo-123',
+        'ACCEPT',
+        'select_easy'
       );
     });
 
@@ -118,9 +137,10 @@ describe('PlannerService (Vitest - Strictly Typed)', () => {
       service.rejectRecommendation(action);
 
       expect(mockPlannerDataManager.queueFeedback).toHaveBeenCalledWith(
-        'user-999',
-        null,
-        [action]
+        'round-abc',
+        'todo-123',
+        'REJECT',
+        'too_heavy'
       );
     });
 

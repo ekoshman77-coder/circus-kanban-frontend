@@ -22,7 +22,7 @@ import { TeamDataManager } from './core/services/team/team-data-manager';
 import { TodoDataManagerService } from './core/services/todo/todo-data-manager-service';
 import { DraftService } from './core/services/draft-chains/draft-service';
 import { DraftQueueDataManager } from './core/services/draft-chains/draft-data-manager';
-import { AdminProjectDataManagerService } from './core/services/admin/projects/admin-data-manager';
+import { AdminProjectDataManagerService } from './core/services/admin/projects/admin-project-data-manager';
 import { AdminTodoDataManagerService } from './core/services/admin/todos/admin-todo-data-manager';
 import { SanitizationDataManager } from './core/services/ai/sanitization/sanitization-data-manager';
 import { WorkLogDataManagerService } from './core/services/todo/worklog/work-log-data-manager';

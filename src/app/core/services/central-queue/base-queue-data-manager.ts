@@ -10,8 +10,8 @@ import { StateProvider } from './state-providers/base-state-provider';
 import { QueueHandlerName } from '../../enums/queue-handler-name';
 import { LoggerService } from '../logger/logger-service';
 
-export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> = StateProvider<any> >
-                     extends BaseDataManager implements IQueueHandler {
+export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> = StateProvider<any>>
+  extends BaseDataManager implements IQueueHandler {
   protected queueService = inject(CentralQueueService);
   protected notificationService = inject(NotificationService);
   protected logger = inject(LoggerService);
@@ -33,7 +33,26 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
   protected abstract createStateProvider(): TProvider;
 
   public abstract executeQueueItem(item: QueueItem): Observable<any>;
-  protected abstract fetchFromServer(): Observable<void>;
+
+  protected abstract fetchRawDataFromServer(): Observable<any>;
+  protected abstract writeFetchedData(data: any): void;
+
+  protected fetchFromServer(): Observable<void> {
+    return this.fetchRawDataFromServer().pipe(
+      tap((data) => {
+        if (this.queueService.hasPendingItems()) {
+          this.logger.warn(
+            this.serviceName,
+            '⚠️ Server-Daten verworfen, da noch offene Requests in der Queue liegen.'
+          );
+          return;
+        }
+
+        this.writeFetchedData(data);
+      }),
+      map(() => void 0)
+    );
+  }
 
   /** Lädt beim Start einmalig den Cache über den Provider */
   public loadInitialCache(): void {
@@ -54,7 +73,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
     const diff = now - this.lastFetchTimestamp;
 
     if (diff < this.FETCH_COOLDOWN_MS) {
-     return of(true);
+      return of(true);
     }
 
     return this.fetchFromServer().pipe(
@@ -138,7 +157,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
     this.stateProvider.applyActionPayload(item.action, item.payload);
   }
 
-  protected handleWithoutSnapshot(item: QueueItem): void {}
+  protected handleWithoutSnapshot(item: QueueItem): void { }
 
   // ==========================================
   // ENTITY & ID HELPER

@@ -27,6 +27,16 @@ export interface TodoBulkPayload extends TodoSnapshotPayload {
   userId: string;
 }
 
-export interface SanitizationFeedbackPayload extends SnapshotPayload {
-  feedbackDto: SanitizationFeedback;
+// für AdminTodo
+
+export type TodoArchiveRestorePayload = SnapshotPayload<ITodoJSON>;
+
+export interface TodoSanitizationPayload extends SnapshotPayload<ITodoJSON> {
+  todo: Todo;
+  previousTodo?: Todo;
+  isSanitization?: boolean;
+}
+
+export interface SanitizationFeedbackPayload extends SnapshotPayload<ITodoJSON> {
+  feedbackDto: ISanitizationFeedbackDTO;
 }

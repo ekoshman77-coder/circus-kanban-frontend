@@ -47,9 +47,11 @@ export class SanitizationDataManager extends BaseQueueDataManager<EmptyStateProv
     }
   }
 
-  protected override fetchFromServer(): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<void> {
     return of(undefined);
   }
+
+  protected override writeFetchedData(_data: unknown): void {}
 
   // 📝 Queue-Methode mit dem typisierten Payload
   public queueCreatePattern(selectedText: string, patternType: string, reason: string): void {

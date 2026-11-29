@@ -63,19 +63,20 @@ export class AdminTeamManager extends BaseQueueDataManager<AdminStateProvider> {
     }
   }
 
-  // ==========================================================================
+// ==========================================================================
   // 🔄 REHYDRATION PATTERN
   // ==========================================================================
 
-  protected override fetchFromServer(): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<UserModel[]> {
     return this.teamRepository.getAllUsersForAdminBoard$().pipe(
-      map((members): void => {
-        const userModels = members.map((m) => m.user);
-        this.stateProvider.applyActionPayload('SET_USERS', userModels);
-      })
+      map((members) => members.map((m) => m.user))
     );
   }
 
+  protected override writeFetchedData(userModels: UserModel[]): void {
+    this.stateProvider.applyActionPayload('SET_USERS', userModels);
+  }
+  
   private getUserNameById(id: string): string {
      const user = this.adminUsersSignal().find(user => user.id === id)?? null
      return user ? user.fullName || user.username : 'Benutzer';

@@ -163,13 +163,16 @@ public override executeQueueItem(item: QueueItem): Observable<any> {
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<Project[]> {
     return this.projectRepository.getAllProjects().pipe(
-      map((backendProjectsJson: IProjectJSON[]): void => {
-        const liveProjects = backendProjectsJson.map((json) => Project.fromJson(json));
-        this.stateProvider.applyActionPayload('SET_PROJECTS', { projects: liveProjects });
-      })
+      map((backendProjectsJson: IProjectJSON[]) =>
+        backendProjectsJson.map((json) => Project.fromJson(json))
+      )
     );
+  }
+
+  protected override writeFetchedData(projects: Project[]): void {
+    this.stateProvider.applyActionPayload('SET_PROJECTS', { projects });
   }
 
   public override checkAndReplaceIds(item: QueueItem, localId: string, serverId: string): void {
