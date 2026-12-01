@@ -9,10 +9,17 @@ import { UserModel } from '../../../../core/models/user-model';
 import { SensitiveTextEditorComponent } from '../../../../core/shared/components/sensitive-text-editor/sensitive-text-editor-component/sensitive-text-editor-component';
 import { CreatePatternFromSelectionDto } from '../../../../core/repositories/dto/create-pattern-from-selection';
 import { ProjectService } from '../../../../core/services/project/project-service';
+import { CreatePattern } from '../../../../core/models/create-pattern';
+import { PatternSandboxModalComponent } from '../pattern-sandbox-modal/pattern-sandbox-modal';
 
 @Component({
   selector: 'app-admin-todo-board-component',
-  imports: [CommonModule, FormsModule, DragDropModule, SensitiveTextEditorComponent],
+  imports: [
+    CommonModule, 
+    FormsModule, 
+    DragDropModule, 
+    SensitiveTextEditorComponent, PatternSandboxModalComponent
+  ],
   templateUrl: './admin-todo-board-component.html',
   styleUrl: './admin-todo-board-component.css',
 })
@@ -23,6 +30,9 @@ export class AdminTodoBoardComponent {
 
   private expandedTodoId = signal<string | null>(null);
   private activeTodoIdForSanitization = signal<string | null>(null);
+
+  public isSandboxOpen = signal<boolean>(false);
+  public sandboxDraft = signal<Partial<CreatePattern> | null>(null);
 
   // Filter als Signals – startet mit onlySensitive = true auf aktiven Todos
   public selectedDepartmentId = signal('');
@@ -63,7 +73,7 @@ export class AdminTodoBoardComponent {
     const deptByProject = this.projectsById();
 
     console.log("Berechnung todos check sensitiveOnly ", sensitiveOnly)
-    console.log("Berechnung todos check isArchived ", this.isArchived)
+    console.log("Berechnung todos check isArchived ", this.isArchived())
     console.log("Berechnung todos check deptId ", deptId)
     console.log("Berechnung todos check deptByProject ", deptByProject)
     console.log("Berechnung todos check projectId ", projectId)
@@ -89,8 +99,7 @@ export class AdminTodoBoardComponent {
       }
 
       if (sensitiveOnly) {
-        const hasMatches = todo.sensitiveMatches.length > 0;
-        if (!todo.isSensitive && !hasMatches) {
+        if (todo.sensitiveMatches.length === 0) {
           return false;
         }
       }
@@ -153,7 +162,23 @@ export class AdminTodoBoardComponent {
     this.closeSanitizeModal();
   }
 
-  public onCreateNewPattern(_dto: CreatePatternFromSelectionDto): void {
-    console.log('✅ Neues Muster erstellt.');
+  public openPatternSandbox(draft?: Partial<CreatePattern>): void {
+    // Falls gerade das Sanitize-Modal offen ist, zuerst sauber schließen
+    this.closeSanitizeModal?.(); // falls vorhanden, sonst activeTodoForSanitization.set(null)
+    if (draft) {
+      this.sandboxDraft.set(draft);
+    }
+    this.isSandboxOpen.set(true);
   }
+
+  public closePatternSandbox(): void {
+    this.isSandboxOpen.set(false);
+    this.sandboxDraft.set(null);
+  }
+
+  public onSandboxPatternCreated(): void {
+    this.closePatternSandbox();
+    // Optional: falls du hier nach Muster-Anlage noch Board-Logik triggern willst
+  }
+
 }

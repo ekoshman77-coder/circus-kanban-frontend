@@ -6,7 +6,6 @@ import { AdminProjectService } from '../projects/admin-project-service';
 import { AdminTeamService } from '../admin-team-service';
 import { AdminTodoFilter } from '../../../repositories/dto/admin-todo-filter';
 import { SensitiveMatch } from '../../../models/sensitive-match';
-import { SanitizationFeedback } from '../../../models/sanitiziation-feedback';
 import { SanitizationDataManager } from '../../ai/sanitization/sanitization-data-manager';
 
 @Injectable({
@@ -62,11 +61,6 @@ export class AdminTodoService extends BaseDataManager {
 
   constructor() {
     super();
-
-    // 🎧 Lausche auf globale Muster-Änderungen
-    this.sanitizationDataManager.patternCreated$.subscribe(() => {
-      console.log('🔄 [AdminTodoService] Neues Sanitization-Muster erkannt.');
-    });
   }
 
   // ==========================================
@@ -94,14 +88,7 @@ export class AdminTodoService extends BaseDataManager {
     matches: SensitiveMatch[],
     feedbackMap: Map<string, boolean | null>
   ): void {
-    const feedback = SanitizationFeedback.fromFeedbackMap(todoId, matches, feedbackMap);
-
-    if (feedback.feedbacks.length === 0) {
-      return; // Keine Änderungen vom Admin getroffen
-    }
-
-    // 🔄 Domain-Model ins DTO wandeln und an den Queue-DataManager übergeben
-    this.adminDataManager.saveSanitizationFeedback(feedback.toJson(), todoId);
+    this.adminDataManager.saveSanitizationFeedback(todoId, matches, feedbackMap);
   }
 
   // ==========================================

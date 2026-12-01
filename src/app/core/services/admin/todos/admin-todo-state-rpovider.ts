@@ -3,7 +3,7 @@ import { Todo } from '../../../models/todo';
 import { ITodoJSON } from '../../../repositories/dto/todo-json';
 import { StateProvider } from '../../central-queue/state-providers/base-state-provider';
 import { DbService } from '../../db-service/db-service';
-import { TodoAction } from '../../../models/queue-items/todo-queue-payload';
+import { AdminTodoAction, TodoAction } from '../../../models/queue-items/todo-queue-payload';
 
 export interface AdminTodosState {
   active: Todo[];
@@ -101,7 +101,7 @@ export class AdminTodoStateProvider extends StateProvider<AdminTodosState> {
   }
 
   public override applyActionPayload(action: string, payload: any): void {
-    const todoAction = action as TodoAction;
+    const todoAction = action as AdminTodoAction;
     const current = this.getState();
 
     switch (todoAction) {
@@ -159,19 +159,11 @@ export class AdminTodoStateProvider extends StateProvider<AdminTodosState> {
         });
         break;
       }
-
-      case 'UPDATE': {
+      
+      case 'SANITIZE_FEEDBACK': {
         if (!payload?.todo) break;
         const updated = payload.todo instanceof Todo ? payload.todo : Todo.fromJson(payload.todo);
-        const isSanitization = Boolean(payload?.isSanitization);
-
         const inDeleted = current.deleted.some((t) => t.id === updated.id);
-        if (inDeleted && !isSanitization) {
-          console.warn(
-            `⚠️ [AdminTodoStateProvider] Reguläres Update für gelöschtes Todo "${updated.id}" blockiert.`
-          );
-          break;
-        }
 
         if (inDeleted) {
           this.setRawState({
@@ -184,10 +176,6 @@ export class AdminTodoStateProvider extends StateProvider<AdminTodosState> {
             deleted: current.deleted,
           });
         }
-        break;
-      }
-
-      case 'SANITIZE_FEEDBACK': {
         break;
       }
     }

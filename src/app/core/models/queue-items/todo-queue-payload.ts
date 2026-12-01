@@ -1,6 +1,5 @@
 import { ISanitizationFeedbackDTO } from "../../repositories/dto/senisitive-feedback-dto";
 import { ITodoJSON } from "../../repositories/dto/todo-json";
-import { SanitizationFeedback } from "../sanitiziation-feedback";
 import { Todo } from "../todo";
 import { SnapshotPayload } from "./queue-item";
 
@@ -13,6 +12,13 @@ export type TodoAction =
   | 'BULK_DELETE_ALL'
   | 'RESTORE'
   | 'SANITIZE_FEEDBACK';
+
+export type AdminTodoAction = 
+  | 'SET_TODOS' 
+  | 'DELETE'
+  | 'RESTORE'
+  | 'SANITIZE_FEEDBACK';
+
 
 export interface TodoSnapshotPayload extends SnapshotPayload<ITodoJSON> {}
 

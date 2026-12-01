@@ -1,0 +1,73 @@
+<p>pattern-samdbox-modal works!</p>
+<div class="sandbox-container">
+  <div class="sandbox-header">
+    <h3>🧪 Muster-Sandbox</h3>
+    <p class="subtitle">
+      Gib einen Beispieltext ein und markiere das Schlüsselwort – oder tippe das Muster direkt ein.
+    </p>
+  </div>
+
+  <!-- 1. Freier editierbarer Beispieltext -->
+  <div class="sandbox-field">
+    <label for="sandbox-sample-text">Beispieltext (zum Testen & Markieren)</label>
+    <textarea
+      #sampleArea
+      id="sandbox-sample-text"
+      rows="4"
+      [ngModel]="sampleText()"
+      (ngModelChange)="sampleText.set($event)"
+      (mouseup)="onTextareaSelect(sampleArea)"
+      (keyup)="onTextareaSelect(sampleArea)"
+      placeholder="z. B. Mein neuer API-Key lautet: sk-live-987654321">
+    </textarea>
+  </div>
+
+  <!-- 2. Muster-Konfiguration -->
+  <div class="sandbox-config-grid">
+    <div class="sandbox-field">
+      <label for="sandbox-selected-text">Muster / Schlüsselwort</label>
+      <input
+        id="sandbox-selected-text"
+        type="text"
+        [ngModel]="selectedText()"
+        (ngModelChange)="selectedText.set($event)"
+        placeholder="Markierter Text oder direkt eintippen..." />
+    </div>
+
+    <div class="sandbox-field">
+      <label for="sandbox-pattern-type">Typ</label>
+      <select
+        id="sandbox-pattern-type"
+        [ngModel]="selectedPatternType()"
+        (ngModelChange)="onPatternTypeChange($event)">
+        @for (type of patternTypes(); track type) {
+        <option [value]="type">{{ type }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="sandbox-field">
+      <label>Kategorie / Grund</label>
+      <app-universal-tag-input-component
+        [contextType]="'sanitization'"
+        [textToWatch]="selectedText()"
+        [initialValue]="patternReason()"
+        [currentCategories]="availableReasons()"
+        placeholder="z. B. PIN, PASSWORD, TOKEN"
+        (valueChanged)="patternReason.set($event)">
+      </app-universal-tag-input-component>
+    </div>
+  </div>
+
+  <!-- 3. Aktionen -->
+  <div class="sandbox-actions">
+    <button type="button" class="btn-secondary" (click)="close()">Schließen</button>
+    <button
+      type="button"
+      class="btn-primary"
+      [disabled]="!selectedText().trim()"
+      (click)="submitPattern()">
+      Muster speichern & Rescan 🚀
+    </button>
+  </div>
+</div>

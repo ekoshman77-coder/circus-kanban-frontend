@@ -143,8 +143,11 @@ export class TodoRepository {
   /**
    * 🧹 Schickt das Admin-Feedback für sensible Daten an den SanitizationController
    */
-  public sendSanitizationFeedback(feedbackDto: ISanitizationFeedbackDTO): Observable<void> {
-    return this.http.post<void>(`${sanitizeApiUrl}/apply`, feedbackDto);
+  public sendSanitizationFeedback(feedbackDto: ISanitizationFeedbackDTO): Observable<Todo> {
+    console.log("TodoRepository:: feedback", feedbackDto)
+    return this.http.post<ITodoJSON>(`${sanitizeApiUrl}/apply`, feedbackDto).pipe(
+      map(todo => Todo.fromJson(todo))
+    );
   }
 
   /**
