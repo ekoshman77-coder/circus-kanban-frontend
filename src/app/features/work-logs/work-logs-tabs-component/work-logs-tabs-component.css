@@ -1,0 +1,88 @@
+.tabs-wrapper {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 8px 32px;
+  box-sizing: border-box;
+}
+
+.tabs-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #eef3f6;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid #d5e1e8;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.tab-btn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #3d5a68;
+  font-family: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  padding: 9px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.tab-btn:hover:not(.active) {
+  background: #ffffff;
+  color: #164356;
+  border-color: #d5e1e8;
+}
+
+.tab-btn.active {
+  background: #164356;
+  color: #ffffff;
+  border-color: #205973;
+  box-shadow: 0 2px 8px rgba(22, 67, 86, 0.2);
+}
+
+.div-content {
+  width: 100%;
+}
+
+.tab-panel {
+  animation: fadeInTabContent 0.2s ease;
+}
+
+@keyframes fadeInTabContent {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 44px 20px;
+  background: #ffffff;
+  border: 1px solid #d5e1e8;
+  border-radius: 14px;
+  color: #52707e;
+}
+
+.empty-state span {
+  font-size: 1.9rem;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  margin: 0;
+  font-weight: 500;
+}

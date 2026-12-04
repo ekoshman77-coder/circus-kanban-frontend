@@ -8,7 +8,7 @@ export abstract class StateProvider<T> {
   protected rawState: T;
   protected uiSignal: ReturnType<typeof signal<T>>;
   protected isShadowMode: boolean = false;
-  private initialState: T;
+  protected initialState: T;
 
   constructor(initialState: T) {
     this.initialState = initialState;

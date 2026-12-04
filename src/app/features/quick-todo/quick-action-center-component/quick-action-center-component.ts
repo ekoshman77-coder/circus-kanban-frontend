@@ -1,5 +1,5 @@
 // quick-action-center-component.ts
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, signal, viewChild } from '@angular/core';
 import { QuickPanelComponent, QuickPanelMode } from '../quick-panel-component/quick-panel-component';
 import { TodoService } from '../../../core/services/todo/todo-service';
 import { CommonModule } from '@angular/common';
@@ -19,16 +19,22 @@ export class QuickActionCenterComponent {
    protected readonly QuickPanelMode = QuickPanelMode
    public newMilestoneId = signal<string | null>(null);
 
+   private quickPanel = viewChild(QuickPanelComponent);
+
    // 🎪 Neue Signals für die Modal-Steuerung
    public isModalOpen = signal<boolean>(false);
    public prefilledTaskName = signal<string>('');
+
+   toastMessage = signal<string | null>(null)
 
    setModus(modus: QuickPanelMode) {
      this.actuelModus.set(modus)
    }
 
-   toastMessage = signal<string | null>(null)
-   
+   public onNewTaskNameCreated(taskName: string): void {
+     this.quickPanel()?.addPrediction(taskName);
+   }
+
    // 💡 Klick auf Quick-Panel: Öffnet jetzt das edle Planning-Formular!
    public onTaskSelected(task: string) {
       // 1. Text für das Formular zwischenspeichern

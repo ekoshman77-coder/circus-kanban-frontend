@@ -13,9 +13,6 @@ import { SanitizationDataManager } from '../../ai/sanitization/sanitization-data
   providedIn: 'root'
 })
 export class AdminTodoService extends BaseDataManager {
-  sanitizeTodo(todoId: string) {
-    throw new Error('Method not implemented.');
-  }
   private adminDataManager = inject(AdminTodoDataManagerService);
 
   // 🔗 Fassaden-Services für die Dropdowns einbinden
@@ -27,10 +24,20 @@ export class AdminTodoService extends BaseDataManager {
   // 🎛️ Öffentliche Signals & Status für die UI
   public readonly isOnline = this.adminDataManager.connectionService.isOnline;
   public readonly isLoading = this.adminDataManager.isLoading;
-  public readonly activeFilter = this.adminDataManager.activeFilter;
 
-  // 📋 Relektiert die Rohdaten aus dem DataManager
-  public readonly rawAdminTodos = computed(() => this.adminDataManager.adminTodosPool());
+  // Lokaler Filter-Signal im Service/UI-Kontext (anstatt DataManager.applyFilter)
+  public readonly activeFilter = signal<AdminTodoFilter | null>(null);
+
+  // 📋 Reflektiert die Zwei-Listen-Struktur aus dem DataManager
+  public readonly adminTodosState = this.adminDataManager.adminTodosState;
+  public readonly activeTodos = computed(() => this.adminTodosState().active);
+  public readonly deletedTodos = computed(() => this.adminTodosState().deleted);
+
+  // Falls irgendwo noch eine Gesamtliste gelesen wird:
+  public readonly rawAdminTodos = computed(() => [
+    ...this.adminTodosState().active,
+    ...this.adminTodosState().deleted,
+  ]);
 
   // 🏢 Dropdown-Daten aus den Partner-Services weiterleiten
   public readonly departmentOptions = this.departmentService.departmentsSorted;
@@ -43,9 +50,9 @@ export class AdminTodoService extends BaseDataManager {
     return !!(filter && (filter.projectId || filter.targetUserId || filter.isArchived || filter.departmentId));
   });
 
-  // 📊 Statistik-Computed fürs Admin-Dashboard
+  // 📊 Statistik-Computed fürs Admin-Dashboard (auf aktive Todos bezogen)
   public readonly todoStats = computed(() => {
-    const todos = this.rawAdminTodos();
+    const todos = this.activeTodos();
     return {
       total: todos.length,
       completed: todos.filter(t => t.done).length,
@@ -56,44 +63,45 @@ export class AdminTodoService extends BaseDataManager {
   constructor() {
     super();
 
-    // 🎧 Lausche auf globale Muster-Änderungen und aktualisiere die Todo-Ansicht
+    // 🎧 Lausche auf globale Muster-Änderungen
     this.sanitizationDataManager.patternCreated$.subscribe(() => {
-      console.log('🔄 [AdminTodoService] Neues Sanitization-Muster erkannt. Aktualisiere Todo-Liste...');
-      const currentFilter = this.activeFilter();
-      if (currentFilter) {
-        this.applyFilter(currentFilter); // Triggert den Refresh mit dem aktuellen Filter
-      }
+      console.log('🔄 [AdminTodoService] Neues Sanitization-Muster erkannt.');
     });
   }
-  
+
   // ==========================================
   // 📝 ACTIONS
   // ==========================================
 
-  /**
-   * Reicht den neuen Filter an den DataManager weiter
-   */
   public applyFilter(filter: AdminTodoFilter): void {
-    this.adminDataManager.applyFilter(filter);
+    this.activeFilter.set(filter);
   }
 
-  public archiveTodo(todoId: string) {
-    this.adminDataManager.archiveTodo(todoId)
+  public sanitizeTodo(todoId: string): void {
+    throw new Error('Method not implemented.');
   }
 
-  public restoreTodo(todoId: string) {
-    this.adminDataManager.restoreTodo(todoId)
+  public archiveTodo(todoId: string): void {
+    this.adminDataManager.archiveTodo(todoId);
   }
 
-  public saveSanitizationFeedback(todoId: string, matches: SensitiveMatch[], feedbackMap: Map<string, boolean | null>): void {
+  public restoreTodo(todoId: string): void {
+    this.adminDataManager.restoreTodo(todoId);
+  }
+
+  public saveSanitizationFeedback(
+    todoId: string,
+    matches: SensitiveMatch[],
+    feedbackMap: Map<string, boolean | null>
+  ): void {
     const feedback = SanitizationFeedback.fromFeedbackMap(todoId, matches, feedbackMap);
 
     if (feedback.feedbacks.length === 0) {
       return; // Keine Änderungen vom Admin getroffen
     }
 
-    // 🔄 Übergabe an den Queue-DataManager statt direktes subscribe()
-    this.adminDataManager.saveSanitizationFeedback(feedback, todoId);
+    // 🔄 Domain-Model ins DTO wandeln und an den Queue-DataManager übergeben
+    this.adminDataManager.saveSanitizationFeedback(feedback.toJson(), todoId);
   }
 
   // ==========================================
@@ -105,6 +113,6 @@ export class AdminTodoService extends BaseDataManager {
   }
 
   public override resetData(): void {
-    // UI-spezifischer Reset falls nötig
+    this.activeFilter.set(null);
   }
 }

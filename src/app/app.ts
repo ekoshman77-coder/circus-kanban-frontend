@@ -4,10 +4,7 @@ import { Apptitle } from './features/apptitle/apptitle';
 import { UserService } from './core/services/user/user-service'; // 👈 Pfad zu deinem UserService anpassen
 import { ConnectionService } from './core/services/connection/connection-service';
 import { filter } from 'rxjs';
-import { NavigationHistoryService } from './core/services/navigation/navigation-history-service';
-import { IdeaBoardComponent } from './features/idea-board/idea-board-component/idea-board-component';
 import { NotificationComponent } from './features/notification/notification-component/notification-component';
-import { FilterComponent } from './features/todo/filter-component/filter-component';
 import { SearchCenterComponent } from './features/global-search/search-center-component/search-center-component';
 import { FilterService } from './core/services/filter/filter-service';
 import { TodoService } from './core/services/todo/todo-service';
@@ -24,6 +21,12 @@ import { EditModalComponent } from './features/draft/edit-modal/edit-modal-compo
 import { LaborSwitchComponent } from './features/labor/labor-switch-component/labor-switch-component';
 import { GraduationModalComponent } from './features/graduation-modal/graduation-modal-component';
 import { UserStatusPollingService } from './core/services/admin/user-status-polling-service';
+import { TodoEditComponent } from './core/shared/components/todo-edit-component/todo-edit-component';
+import { TodoModalService } from './core/shared/components/todo-edit-component/todo-modal-service';
+import { MorningPlannerComponent } from './features/morning-planner/morning-planner-component/morning-planner-component';
+import { PlannerService } from './core/services/ai/planner-service';
+import { GroupPlannerModalComponent } from './features/group-planner/group-planner-component/group-planner-component';
+import { ModalHostComponent } from './core/shared/components/modal-host-component/modal-host-component';
 
 @Component({
   selector: 'app-root',
@@ -39,8 +42,11 @@ import { UserStatusPollingService } from './core/services/admin/user-status-poll
     DraftBoxComponent,
     EditModalComponent, 
     LaborSwitchComponent,
-    GraduationModalComponent
-  ], // 'Home' und 'TodoPageComponent' fliegen hier raus, da sie über den Router geladen werden!
+    GraduationModalComponent,
+    TodoEditComponent,
+    MorningPlannerComponent,
+    ModalHostComponent
+  ], 
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -54,6 +60,8 @@ export class App implements OnInit {
   public masterDataService = inject(MasterDataService)
   public draftUIService = inject(DraftUIService);
   public userStatusPollingService = inject(UserStatusPollingService)
+  public todoModalService = inject(TodoModalService)
+  public plannerService = inject(PlannerService)
 
   // 🎯 Das globale Signal, das unser HTML mit den frischen Level-Daten füttert
   protected globalLevelUpResult = signal<GamificationResult | null>(null);
@@ -173,6 +181,7 @@ constructor() {
         this.router.navigate([currentUrlWithoutParams], { replaceUrl: true });
       }
     });
+    this.plannerService.checkMorningState();
   }
 
   closeBanner() {

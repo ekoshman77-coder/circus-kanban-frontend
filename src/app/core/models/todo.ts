@@ -27,8 +27,6 @@ export class Todo implements Identifiable, DomainModel<Todo> {
   dueDate: number;
   completedAt: number | null;
   effort: number;
-  reviewerId?: string | null;
-  reviewerUsedEffort: number;
   usedEffort: number;
   createdAt: number;
   teamStatus: TeamStatus;
@@ -39,7 +37,6 @@ export class Todo implements Identifiable, DomainModel<Todo> {
   milestoneId: string | null;
   assignedUserId?: string | null;
   isStarted?: boolean;
-  lastDeveloperId?: string | null;
   isSensitive: boolean;
   sensitiveMatches: SensitiveMatch[];
 
@@ -74,9 +71,7 @@ export class Todo implements Identifiable, DomainModel<Todo> {
     this.dueDate = init.dueDate ?? Date.now();
     this.completedAt = init.completedAt ?? null;
     this.effort = init.effort ?? 1;
-    this.reviewerId = init.reviewerId ?? null;
-    this.reviewerUsedEffort = init.reviewerUsedEffort ?? 0;
-    this.usedEffort = init.usedEffort ?? 0;
+     this.usedEffort = init.usedEffort ?? 0;
     this.createdAt = init.createdAt ?? Date.now();
     this.userId = init.userId ?? 'local-user';
     this.syncState = init.syncState ?? 'new';
@@ -86,22 +81,19 @@ export class Todo implements Identifiable, DomainModel<Todo> {
     this.assignedUserId = init.assignedUserId ?? null;
     this.isStarted = init.isStarted ?? false;
     this.teamStatus = (init.teamStatus as TeamStatus) ?? 'BACKLOG';
-    this.lastDeveloperId = init.lastDeveloperId ?? null;
     this.isSensitive = init.isSensitive?? false;
     this.sensitiveMatches = init.sensitiveMatches ?? []
   }
 
   public toJson(): ITodoJSON {
     return {
-      id: this.id ?? null,
+      id: this.id,
       task: this.task,
       description: this.description,
       done: this.done,
       dueDate: this.dueDate,
       completedAt: this.completedAt,
       effort: this.effort,
-      reviewerId: this.reviewerId ?? null,
-      reviewerUsedEffort: this.reviewerUsedEffort ?? 0,
       usedEffort: this.usedEffort,
       userId: this.userId,
       createdAt: this.createdAt,
@@ -112,7 +104,6 @@ export class Todo implements Identifiable, DomainModel<Todo> {
       isStarted: this.isStarted ?? false,
       assignedUserId: this.assignedUserId ?? null,
       teamStatus: this.teamStatus,
-      lastDeveloperId: this.lastDeveloperId ?? null,
       isSensitive: this.isSensitive,
       sensitiveMatches: this.sensitiveMatches.map(sm => sm.toJson())
     };
@@ -127,8 +118,6 @@ export class Todo implements Identifiable, DomainModel<Todo> {
       dueDate: json.dueDate,
       completedAt: json.completedAt,
       effort: json.effort,
-      reviewerId: json.reviewerId ?? null,
-      reviewerUsedEffort: json.reviewerUsedEffort ?? 0,
       usedEffort: json.usedEffort,
       userId: json.userId,
       createdAt: json.createdAt,
@@ -139,7 +128,6 @@ export class Todo implements Identifiable, DomainModel<Todo> {
       isStarted: json.isStarted ?? false,
       assignedUserId: json.assignedUserId ?? null,
       teamStatus: (json.teamStatus as TeamStatus) ?? 'BACKLOG',
-      lastDeveloperId: json.lastDeveloperId ?? null,
       isSensitive: json.isSensitive ?? false,
       sensitiveMatches: json.sensitiveMatches?.map(sm => SensitiveMatch.fromJson(sm))?? []
       

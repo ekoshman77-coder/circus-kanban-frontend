@@ -56,7 +56,7 @@ describe('CategoryService', () => {
       const result = await service.getAllCategories('u1', testTodos);
       
       expect(result).toEqual(['Arbeit', 'Einkauf', 'Privat']);
-      expect(mockTodoRepository.getServerCategories).toHaveBeenCalledWith('u1');
+      expect(mockTodoRepository.getServerCategories).toHaveBeenCalledWith();
     });
 
     it('sollte im OFFLINE-Modus Kategorien lokal aus den Todos extrahieren', async () => {

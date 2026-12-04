@@ -10,9 +10,6 @@ export interface ITodoJSON {
   dueDate: number;
   completedAt: number | null;
   effort: number;
-  // 🤝 NEU: Reviewer-Splitting Felder
-  reviewerId?: string | null;
-  reviewerUsedEffort?: number;
   usedEffort: number;
   createdAt: number;
   userId: string;
@@ -24,7 +21,6 @@ export interface ITodoJSON {
   isStarted: boolean;
   teamStatus: string; 
   // 🧠 UNSER NEUES TICKET-GEDÄCHTNIS (Synchron zum Kotlin-Backend!)
-  lastDeveloperId?: string | null;
   isSensitive?: boolean;
   sensitiveMatches?: ISensitiveMatchInit[];
 }

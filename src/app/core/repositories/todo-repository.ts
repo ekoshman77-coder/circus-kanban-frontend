@@ -2,15 +2,13 @@ import { inject, Injectable } from '@angular/core';
 import { TeamStatus, Todo } from '../models/todo';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { GamificationResult, TodoStatusUpdatePayload } from '../models/gamification';
-import { aiCategoriesApiUrl, bulkApiUrl, gamificationApiUrl, sanitizeApiUrl, todoApiUrl } from './links';
-import { SyncResult } from './dto/sync-result';
+import { aiCategoriesApiUrl, sanitizeApiUrl, todoApiUrl } from './links';
 import { LoggerService } from '../services/logger/logger-service';
 import { TodoUpdateResponse } from './dto/dto-interface';
 import { ITodoJSON } from './dto/todo-json';
-import { TodoBulkDto } from '../models/todo-bulk';
 import { AdminTodoFilter } from './dto/admin-todo-filter';
 import { ISanitizationFeedbackDTO } from './dto/senisitive-feedback-dto';
+import { IAdminTodosResponseDTO } from './dto/admin-todos-dto';
 
 
 @Injectable({
@@ -22,13 +20,9 @@ export class TodoRepository {
   constructor(private http: HttpClient) { }
 
   // 📥 Alle To-Dos für diesen User-Namen/ID laden
-  getTodos(userId: string | null): Observable<Todo[]> {
+  getTodos(): Observable<Todo[]> {
     console.log("TodoRepository: getTodos")
-    let params = new HttpParams()
-    if (userId) {
-      params = new HttpParams().set('userId', userId);
-    }
-    const result = this.http.get<ITodoJSON[]>(todoApiUrl, { params }).pipe(
+    const result = this.http.get<ITodoJSON[]>(todoApiUrl).pipe(
       map(jsonArray => jsonArray.map(json => this.mapToTodoClass(json)))
     );
     console.log("server antwortet for getTodos:", result)
@@ -88,23 +82,6 @@ export class TodoRepository {
   private mapToTodoClass(json: ITodoJSON): Todo {
     return Todo.fromJson(json);
   }
-  
-  /**
-   * 🔄 Schickt alle Offline-Änderungen gesammelt ans Kotlin-Backend
-   */
-  public syncBulkTodos(userId: string, offlineTodos: TodoBulkDto[]): Observable<SyncResult> {
-    // Wichtig: userId wird als Query-Param (?userId=...) übergeben, die Liste als JSON-Body
-    return this.http.post<SyncResult>(`${bulkApiUrl}?userId=${userId}`, offlineTodos).pipe(
-      map((result: SyncResult) => {
-        const mappedList = result.liste.map((json: any) => this.mapToTodoClass(json))
-        return {
-          gamificationResult: result.gamificationResult,
-          liste: mappedList,
-          streakInfo: result.streakInfo
-        }
-      })
-    )
-  }
 
   /**
    * 🔮 KI-Vorschlag vom Server holen
@@ -121,7 +98,7 @@ export class TodoRepository {
   /**
    * 📋 Alle Kategorien vom Server holen (Dynamisch aus der Server-KI)
    */
-  public getServerCategories(userId: string): Observable<string[]> {
+  public getServerCategories(): Observable<string[]> {
     this.loggerService.info("in todoRepository", "getServerCategories über KI-Endpoint");
 
     // 🎯 Fix: Wir nutzen aiCategoriesApiUrl (/api/ai/categories) statt todoApiUrl
@@ -135,9 +112,8 @@ export class TodoRepository {
   /**
  * 📋 Holt die für den User relevanten Todos (Projekt + Privat) inkl. Zeitfenster-Filter
  */
-  public getRelevantTodos(userId: string, daysLookback: number = 30): Observable<Todo[]> {
+  public getRelevantTodos(daysLookback: number = 30): Observable<Todo[]> {
     const params = new HttpParams()
-      .set('userId', userId)
       .set('daysLookback', daysLookback.toString());
 
     return this.http.get<ITodoJSON[]>(`${todoApiUrl}/relevant`, { params }).pipe(
@@ -169,5 +145,12 @@ export class TodoRepository {
    */
   public sendSanitizationFeedback(feedbackDto: ISanitizationFeedbackDTO): Observable<void> {
     return this.http.post<void>(`${sanitizeApiUrl}/apply`, feedbackDto);
+  }
+
+  /**
+   * 👑 Admin: Alle aktiven und gelöschten Admin-To-Dos in zwei separaten Listen laden
+   */
+  public getAllAdminTodos(): Observable<IAdminTodosResponseDTO> {
+    return this.http.get<IAdminTodosResponseDTO>(`${todoApiUrl}/admin`);
   }
 }  

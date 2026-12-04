@@ -1,0 +1,48 @@
+<div class="tabs-wrapper">
+  <div class="tabs-bar" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      class="tab-btn"
+      [class.active]="activeTab() === 'mine'"
+      (click)="setTab('mine')"
+    >
+      Meine Logs
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="tab-btn"
+      [class.active]="activeTab() === 'team'"
+      (click)="setTab('team')"
+    >
+      Team & Aufgaben
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="tab-btn"
+      [class.active]="activeTab() === 'analytics'"
+      (click)="setTab('analytics')"
+    >
+      Auswertung / Rollen
+    </button>
+  </div>
+
+  <div class="div-content tab-panel">
+    @switch (activeTab()) {
+      @case ('mine') {
+        <app-work-logs-mine></app-work-logs-mine>
+      }
+      @case ('team') {
+        <app-work-logs-team></app-work-logs-team>
+      }
+      @case ('analytics') {
+        <app-work-log-analytics></app-work-log-analytics>
+      }
+    }
+  </div>
+</div>
+
