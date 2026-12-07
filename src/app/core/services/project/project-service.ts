@@ -301,10 +301,7 @@ export class ProjectService extends BaseDataManager {
   }
 
   public loadDashboardStatistics(): void {
-    const userId = this.userService.getCurrentUserId();
-    if (!userId) return;
-
-    this.dataManager.getDashboardStatistics(userId).subscribe({
+    this.dataManager.getDashboardStatistics().subscribe({
       next: (stats) => this.dashboardStatsSignal.set(stats),
       error: (err: Error) => {
         this.dashboardStatsSignal.set(null);

@@ -1,0 +1,195 @@
+<div class="painter-box">
+    <!-- Palette zum Ziehen (oder Klicken) -->
+    <div class="section">
+        <div class="section-head">
+            <span class="section-label">Bausteine ziehen oder klicken</span>
+            @if (bricks().length > 0) {
+            <button type="button" class="link-btn" (click)="clearAll()">Leeren</button>
+            }
+        </div>
+
+        <div class="literal-row">
+            <input type="text" [ngModel]="literalText()" (ngModelChange)="literalText.set($event)"
+                (keydown.enter)="$event.preventDefault(); addLiteralBrick()" placeholder="Fester Text (z. B. DE-)" />
+            <button type="button" class="mini-btn accent" [disabled]="!literalText()" (click)="addLiteralBrick()">
+                + Text
+            </button>
+        </div>
+
+        <div class="palette-row" cdkDropList #paletteList="cdkDropList" [cdkDropListConnectedTo]="[pipelineDropList]"
+            cdkDropListSortingDisabled>
+            @for (item of palette; track item.kind) {
+            <button type="button" class="palette-icon-btn" [class]="'kind-' + item.kind.toLowerCase()" cdkDrag
+                [cdkDragData]="item" [title]="item.label + ' — ' + item.tooltip" (click)="addPaletteBrick(item)">
+                <span class="tile-icon">{{ item.icon }}</span>
+            </button>
+            }
+        </div>
+    </div>
+
+    <!-- Drop-Zeile für den Regex -->
+    <div class="pipeline-dropzone" cdkDropList #pipelineDropList="cdkDropList"
+        (cdkDropListDropped)="onDropFromPalette($event)">
+        @if (bricks().length > 0) {
+        <div class="pipeline-row">
+            @for (brick of bricks(); track brick.uid) {
+            <div class="brick-anchor">
+                <div class="brick-pill" [class.is-group]="brick.kind === 'GROUP'">
+                    <span class="brick-name" [title]="brick.rawValue">
+                        {{ brick.icon }}
+                        @if (brick.kind === 'GROUP') {
+                        {{ formatGroupSummary(brick) }}
+                        } @else {
+                        {{ brick.label }}
+                        }
+                    </span>
+
+                    @if (brick.kind !== 'WORD_BOUNDARY') {
+                    <button type="button" class="count-badge-btn" [class.open]="openPopoverBrickUid() === brick.uid"
+                        title="Wiederholung ändern" (click)="togglePopover(brick.uid)">
+                        {{ formatQuantifierBadge(brick) }} ▾
+                    </button>
+                    }
+
+                    <button type="button" class="del-btn" title="Baustein entfernen" (click)="removeBrick(brick.uid)">
+                        ×
+                    </button>
+                </div>
+
+                <!-- Aufspringendes Dropdown direkt am Baustein -->
+                @if (openPopoverBrickUid() === brick.uid) {
+                <div class="repeat-popover">
+                    @if (brick.kind === 'GROUP') {
+                    <div class="popover-section">
+                        <span class="popover-title">Inhalt der Gruppe</span>
+                        <div class="group-sub-list">
+                            @for (sub of brick.groupItems ?? []; track sub.uid) {
+                            <span class="sub-chip">
+                                {{ sub.icon }} {{ sub.label }}
+                                <button type="button" class="sub-del"
+                                    (click)="removeSubItemFromGroup(brick.uid, sub.uid)">
+                                    ×
+                                </button>
+                            </span>
+                            }
+                        </div>
+                        <div class="group-add-row">
+                            <button type="button" class="mini-sub-btn" (click)="addSubItemToGroup(brick.uid, 'DIGIT')">
+                                + 🔢 Ziffer
+                            </button>
+                            <button type="button" class="mini-sub-btn" (click)="addSubItemToGroup(brick.uid, 'LETTER')">
+                                + 🔡 Buchstabe
+                            </button>
+                            <button type="button" class="mini-sub-btn" (click)="addSubItemToGroup(brick.uid, 'SYMBOL')">
+                                + 🔣 Symbol
+                            </button>
+                            <button type="button" class="mini-sub-btn"
+                                (click)="addSubItemToGroup(brick.uid, 'WHITESPACE')">
+                                + ␣ Leer
+                            </button>
+
+
+                        </div>
+
+                        <div class="group-literal-add">
+                            <input type="text" [ngModel]="groupLiteralDraft()"
+                                (ngModelChange)="groupLiteralDraft.set($event)"
+                                (keydown.enter)="$event.preventDefault(); addLiteralToGroup(brick.uid)"
+                                placeholder="Trenner (z. B. -)" />
+                            <button type="button" class="mini-sub-btn" [disabled]="!groupLiteralDraft()"
+                                (click)="addLiteralToGroup(brick.uid)">
+                                + Text
+                            </button>
+                        </div>
+                    </div>
+                    }
+
+                    <div class="popover-section">
+                        <div class="popover-head">
+                            <span class="popover-title">Wie oft wiederholen?</span>
+                            <button type="button" class="popover-close" (click)="closePopover()">✕</button>
+                        </div>
+
+                        <div class="quick-grid">
+                            @for (n of quickCounts; track n) {
+                            <button type="button" class="q-opt-btn" [class.selected]="
+                          (n === 1 && brick.quantifier === 'ONE') ||
+                          (brick.quantifier === 'EXACT_N' && brick.exactCount === n)
+                        " (click)="pickExactCount(brick.uid, n)">
+                                {{ n }}×
+                            </button>
+                            }
+                            <button type="button" class="q-opt-btn" [class.selected]="brick.quantifier === 'PLUS'"
+                                (click)="pickSymbolQuantifier(brick.uid, 'PLUS')">
+                                1+
+                            </button>
+                            <button type="button" class="q-opt-btn" [class.selected]="brick.quantifier === 'STAR'"
+                                (click)="pickSymbolQuantifier(brick.uid, 'STAR')">
+                                0+
+                            </button>
+                            <button type="button" class="q-opt-btn" [class.selected]="brick.quantifier === 'OPTIONAL'"
+                                (click)="pickSymbolQuantifier(brick.uid, 'OPTIONAL')">
+                                ?
+                            </button>
+                        </div>
+
+                        <div class="custom-count-row">
+                            <input type="number" min="1" max="50" [ngModel]="customCountDraft()"
+                                (ngModelChange)="customCountDraft.set($event)" />
+                            <button type="button" class="apply-n-btn"
+                                (click)="pickExactCount(brick.uid, customCountDraft())">
+                                {{ customCountDraft() }}× übernehmen
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                }
+            </div>
+            }
+        </div>
+        } @else {
+        <div class="drop-placeholder-text">
+            Baustein hierher ziehen oder oben anklicken
+        </div>
+        }
+    </div>
+
+    <!-- Generierter Ausdruck -->
+    <div class="section">
+        <label class="section-label" for="rp-code">Regex-Ausdruck</label>
+        <input id="rp-code" type="text" class="code-field" [class.invalid]="!evaluation().isValid"
+            [ngModel]="activeRegex()" (ngModelChange)="onManualInput($event)"
+            placeholder="Wird aus deinen Bausteinen gebaut..." />
+    </div>
+
+    <!-- Live-Test -->
+    <div class="section">
+        <div class="section-head">
+            <label class="section-label" for="rp-test">Live-Test &amp; Treffer-Check</label>
+            <span class="hit-badge" [class.active]="evaluation().matchCount > 0">
+                {{ evaluation().matchCount }} Treffer
+            </span>
+        </div>
+
+        <div class="test-card" [class.has-hits]="evaluation().matchCount > 0">
+            <div class="test-card-banner">
+                <span class="test-card-hint">🛡️ Treffer-Check — prüft, ob das Muster wie gewünscht greift</span>
+            </div>
+
+            <input id="rp-test" type="text" class="test-card-input" [ngModel]="testText()"
+                (ngModelChange)="testText.set($event)"
+                placeholder="Testtext eingeben, um zu prüfen, was gefunden wird..." />
+
+            <div class="test-card-preview">
+                @for (seg of evaluation().segments; track $index) {
+                @if (seg.isMatch) {
+                <mark>{{ seg.text }}</mark>
+                } @else {
+                <span>{{ seg.text }}</span>
+                }
+                }
+            </div>
+        </div>
+    </div>
+    
+</div>

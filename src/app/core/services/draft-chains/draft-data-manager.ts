@@ -172,13 +172,12 @@ public delegateAllLaborDraftsAsSinglePackage(target: DelegationTarget, note?: st
     }
   }
 
-  protected override fetchFromServer(_userId: string): Observable<any> {
-    return this.draftRepository.fetchAssignedDrafts().pipe(
-      tap((remoteDrafts) => {
-        this.stateProvider.syncRemoteDrafts(remoteDrafts);
-      }),
-      map(() => void 0)
-    );
+  protected override fetchRawDataFromServer(): Observable<any> {
+    return this.draftRepository.fetchAssignedDrafts();
+  }
+
+  protected override writeFetchedData(remoteDrafts: any): void {
+    this.stateProvider.syncRemoteDrafts(remoteDrafts);
   }
 
   // ==========================================

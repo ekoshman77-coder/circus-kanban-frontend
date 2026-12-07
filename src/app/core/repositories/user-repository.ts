@@ -34,8 +34,8 @@ export class UserRepository {
   }
 
   // 📥 NEU: Holt die Einstellungen aus dem Backend
-  public getSettings(userId: string): Observable<PlannerSettingsDto> {
-    return this.http.get<PlannerSettingsDto>(`${settingsApiUrl}/${userId}`);
+  public getSettings(): Observable<PlannerSettingsDto> {
+    return this.http.get<PlannerSettingsDto>(`${settingsApiUrl}`);
   }
 
   // 📤 NEU: Aktualisiert die Einstellungen im Backend
@@ -43,8 +43,8 @@ export class UserRepository {
     return this.http.put<PlannerSettingsDto>(`${settingsApiUrl}/${userId}`, settings);
   }
 
-  public getGamification(userId: string): Observable<GamificationResult> {
-    return this.http.get<GamificationResult>(`${gamificationApiUrl}/${userId}`);
+  public getGamification(): Observable<GamificationResult> {
+    return this.http.get<GamificationResult>(`${gamificationApiUrl}`);
   }
 
   /**

@@ -1,0 +1,45 @@
+<div class="sandbox-shell">
+  <div class="sandbox-top">
+    <h3>🧪 Muster-Sandbox</h3>
+    <div class="pill-bar" role="tablist">
+      @for (chip of typeChips; track chip.type) {
+      <button type="button" class="type-pill" [class.active]="selectedType() === chip.type" [title]="chip.tooltip"
+        (click)="onSelectType(chip.type)">
+        <span>{{ chip.icon }}</span>
+        <span>{{ chip.label }}</span>
+      </button>
+      }
+    </div>
+  </div>
+
+  @if (selectedType() === 'REGEX') {
+  <app-regex-painter (stateChange)="onRegexStateChange($event)" (literalAdded)="onRegexLiteralAdded($event)">
+  </app-regex-painter>
+  } @else {
+  <app-standard-pattern-input [patternType]="standardPatternType()" [value]="standardValue()"
+    (valueChange)="onStandardValueChange($event)">
+  </app-standard-pattern-input>
+  }
+
+  <div class="reason-row">
+    <label>Grund / Kategorie</label>
+    <app-universal-tag-input-component 
+      [contextType]="'sanitization'" 
+      [textToWatch]="finalValue()"
+      [initialValue]="patternReason()" 
+      [currentCategories]="availableReasons()"
+      [predictOnlyByTrigger]="selectedType() === 'REGEX'" 
+      [predictionTrigger]="regexLiteralTrigger()"
+      [extraParams]="sandboxExtraParams()" 
+      placeholder="z. B. PIN, PASSWORD, TOKEN"
+      (valueChanged)="patternReason.set($event)">
+    </app-universal-tag-input-component>    
+  </div>
+
+  <div class="footer-actions">
+    <button type="button" class="btn-cancel" (click)="close()">Schließen</button>
+    <button type="button" class="btn-save" [disabled]="!canSubmit()" (click)="submitPattern()">
+      Speichern & Rescan 🚀
+    </button>
+  </div>
+</div>

@@ -64,8 +64,8 @@ describe('LaborCentralQueueService', () => {
     });
 
     // Prüfen, ob beide Handler aufgerufen wurden
-    expect(mockHandler1.refreshDataIfStale).toHaveBeenCalledWith('user-labor-123');
-    expect(mockHandler2.refreshDataIfStale).toHaveBeenCalledWith('user-labor-123');
+    expect(mockHandler1.refreshDataIfStale).toHaveBeenCalledWith();
+    expect(mockHandler2.refreshDataIfStale).toHaveBeenCalledWith();
 
     // Auch wenn Handler 2 einen Fehler geworfen hat, läuft der Stream dank catchError durch
     expect(completed).toBe(true);

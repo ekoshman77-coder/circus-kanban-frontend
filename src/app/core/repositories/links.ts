@@ -4,7 +4,7 @@
   export const userApiUrl = 'http://localhost:8080/api/users';
   export const settingsApiUrl = 'http://localhost:8080/api/settings';
   export const gamificationApiUrl = 'http://localhost:8080/api/gamification'
-  export const bulkApiUrl = `${baseUrl}/todos/bulk`
+  // export const bulkApiUrl = `${baseUrl}/todos/bulk`
   export const noteApiUrl = `${baseUrl}/notes`
   export const projectApiUrl = `${baseUrl}/projects`
   export const aiPredictionApiUrl = `${baseUrl}/ai/predict`
@@ -32,5 +32,9 @@
   export const aiSanitizationPredictionUrl = `${baseUrl}/ai/predict-sanitization`;
   export const aiSanitizationCategoriesUrl = `${baseUrl}/ai/sanitization/categories`;
   export const aiMorningPlannerUrl = `${baseUrl}/ai/planner/morning`;
+  export const aiDailyBlueprintUrl = `${baseUrl}/ai/planner/blueprint`;
+  export const aiGroupPlannerUrl = `${baseUrl}/ai/planner/group-recommend`;
+  export const aiRetrainUrl = `${baseUrl}/ai/planner/train`;
+  
 
   

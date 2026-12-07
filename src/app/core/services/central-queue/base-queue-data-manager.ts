@@ -10,8 +10,8 @@ import { StateProvider } from './state-providers/base-state-provider';
 import { QueueHandlerName } from '../../enums/queue-handler-name';
 import { LoggerService } from '../logger/logger-service';
 
-export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> = StateProvider<any> >
-                     extends BaseDataManager implements IQueueHandler {
+export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> = StateProvider<any>>
+  extends BaseDataManager implements IQueueHandler {
   protected queueService = inject(CentralQueueService);
   protected notificationService = inject(NotificationService);
   protected logger = inject(LoggerService);
@@ -20,7 +20,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
   protected stateProvider: TProvider;
 
   private lastFetchTimestamp = 0;
-  private readonly FETCH_COOLDOWN_MS = 30000;
+  private readonly FETCH_COOLDOWN_MS = 60000;
 
   constructor(name: QueueHandlerName) {
     super();
@@ -33,7 +33,26 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
   protected abstract createStateProvider(): TProvider;
 
   public abstract executeQueueItem(item: QueueItem): Observable<any>;
-  protected abstract fetchFromServer(userId: string): Observable<void>;
+
+  protected abstract fetchRawDataFromServer(): Observable<any>;
+  protected abstract writeFetchedData(data: any): void;
+
+  protected fetchFromServer(): Observable<void> {
+    return this.fetchRawDataFromServer().pipe(
+      tap((data) => {
+        if (this.queueService.hasPendingItems()) {
+          this.logger.warn(
+            this.serviceName,
+            '⚠️ Server-Daten verworfen, da noch offene Requests in der Queue liegen.'
+          );
+          return;
+        }
+
+        this.writeFetchedData(data);
+      }),
+      map(() => void 0)
+    );
+  }
 
   /** Lädt beim Start einmalig den Cache über den Provider */
   public loadInitialCache(): void {
@@ -41,36 +60,30 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
   }
 
   /** Erzwungener Fetch ohne Cooldown-Prüfung */
-  public forceFetchFromServer(userId: string = ''): Observable<void> {
-    return this.fetchFromServer(userId).pipe(
+  public forceFetchFromServer(): Observable<void> {
+    return this.fetchFromServer().pipe(
       tap(() => {
         this.lastFetchTimestamp = Date.now();
       })
     );
   }
 
-  public refreshDataIfStale(userId: string): Observable<boolean> {
+  public refreshDataIfStale(): Observable<boolean> {
     const now = Date.now();
     const diff = now - this.lastFetchTimestamp;
 
     if (diff < this.FETCH_COOLDOWN_MS) {
-      this.logger.info(
-        this.serviceName, 
-        `⏳ [Refresh] Übersprungen wegen Cooldown. Noch ${Math.round((this.FETCH_COOLDOWN_MS - diff) / 1000)}s übrig.`
-      );
       return of(true);
     }
 
-    this.logger.info(this.serviceName, `🔄 [Refresh] Starte regulären Fetch vom Server für User: ${userId}`);
-
-    return this.fetchFromServer(userId).pipe(
+    return this.fetchFromServer().pipe(
       tap(() => {
         if (this.queueService.hasPendingItems()) {
           this.logger.warn(this.serviceName, `⚠️ Server-Antwort verworfen, da ungesendete Offline-Items vorliegen.`);
           return;
         }
         this.lastFetchTimestamp = Date.now();
-        this.logger.info(this.serviceName, `✅ [Refresh] Erfolgreich abgeschlossen.`);
+//        this.logger.info(this.serviceName, `✅ [Refresh] Erfolgreich abgeschlossen.`);
       }),
       map(() => true),
       catchError((err) => {
@@ -144,7 +157,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
     this.stateProvider.applyActionPayload(item.action, item.payload);
   }
 
-  protected handleWithoutSnapshot(item: QueueItem): void {}
+  protected handleWithoutSnapshot(item: QueueItem): void { }
 
   // ==========================================
   // ENTITY & ID HELPER

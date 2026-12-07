@@ -3,76 +3,126 @@
     <div class="header-title-row">
       <div>
         <h3>🕵️‍♂️ Admin Sensitivitäts-Review</h3>
-        <p class="subtitle">Klicke auf markierte Stellen zum Schwärzen oder aktiviere den Lern-Modus.</p>
+        <p class="subtitle">
+          @if (isLearningModeActive()) {
+          Lern-Modus aktiv: Markiere oben im reinen Text eine Stelle – unten siehst du weiterhin alle erkannten Matches.
+          } @else {
+          Klicke auf markierte Stellen zum Schwärzen oder aktiviere den Lern-Modus.
+          }
+        </p>
       </div>
       <button type="button" class="btn-learning-toggle" [class.active]="isLearningModeActive()"
         (click)="toggleLearningMode()">
-        ✨ {{ isLearningModeActive() ? 'Lern-Modus aktiv (Text markieren)' : 'Neues Muster anlernen' }}
+        ✨ {{ isLearningModeActive() ? 'Lern-Modus beenden' : 'Neues Muster anlernen' }}
       </button>
     </div>
   </div>
 
-  @if (selectedTextForPattern(); as markedText) {
-  <div class="pattern-creator-box">
-    <h4>💡 Neues Muster aus Markierung erstellen</h4>
-    <p class="marked-preview">Ausgewählt: <strong>"{{ markedText }}"</strong></p>
+  @if (isLearningModeActive()) {
+  <div class="learning-workspace">
+    <div class="learning-toolbar">
+      <span class="learning-hint">
+        🕵️ Was haben die User denn diesmal versteckt? Text markieren und Muster anlegen.
+      </span>
+    </div>
 
-    <div class="pattern-config-row">
-      <label>Typ:</label>
-      <select [(ngModel)]="selectedPatternType" (ngModelChange)="onPatternTypeChange($event)">
-        @for (type of patternTypes(); track type) {
-        <option [value]="type">{{ type }}</option>
-        }
-      </select>
+    <div class="learning-text-box" (mouseup)="onTextMouseUp()">{{ text() }}</div>
 
-      <label>Kategorie/Grund:</label>
-      <!-- 🚀 UNSERE WUNDERBARE UNIVERSAL-KOMPONENTE! -->
-      <div style="flex: 1; min-width: 200px;">
-          <app-universal-tag-input-component
-            [contextType]="'sanitization'"
-            [initialValue]="patternReason()"
+    @if (selectedTextForPattern(); as markedText) {
+    <div class="pattern-creator-box">
+      <h4>💡 Neues Muster aus Markierung erstellen</h4>
+      <p class="marked-preview">Ausgewählt: <strong>"{{ markedText }}"</strong></p>
+
+      <div class="pattern-config-row">
+        <label>Typ:</label>
+
+        <select [(ngModel)]="selectedPatternType" (ngModelChange)="onPatternTypeChange($event)">
+          @for (type of selectablePatternTypes(); track type) {
+          <option [value]="type">{{ type }}</option>
+          }
+        </select>
+
+        <label>Kategorie/Grund:</label>
+        <div style="flex: 1; min-width: 200px;">
+          <app-universal-tag-input-component 
+            [contextType]="'sanitization'" 
+            [textToWatch]="selectedTextForPattern()"
+            [initialValue]="patternReason()" 
             [currentCategories]="availableReasons()"
+            [predictionTrigger]="selectedPatternType()" 
+            [extraParams]="{ patternType: selectedPatternType() }"
             placeholder="z. B. PIN, PASSWORD, TOKEN"
             (valueChanged)="patternReason.set($event)">
           </app-universal-tag-input-component>
-      </div>      
+        </div>
 
-      <button type="button" class="btn-primary" (click)="submitNewPattern()">
-        Muster speichern & Rescan 🚀
-      </button>
+        <button type="button" class="btn-primary" (click)="submitNewPattern()">
+          Muster speichern & Rescan 🚀
+        </button>
+      </div>
     </div>
-
+    }
   </div>
   }
 
-  <div class="text-viewer-box" (mouseup)="onTextMouseUp()">
-    @for (segment of textMap(); track $index) {
-    @switch (segment.textType) {
-    @case ('normal') {
-    <span class="text-normal">{{ segment.text }}</span>
-    }
-    @case ('unknown') {
-    <span class="text-sensitive unknown" (click)="onSegmentClick(segment)" title="Klicken zum Schwärzen">
-      {{ segment.text }}
-    </span>
-    }
-    @case ('approved') {
-    <span class="text-sensitive approved" (click)="onSegmentClick(segment)" title="Geschwärzt. Klicken zum Freigeben">
-      {{ segment.text }}
-    </span>
-    }
-    @case ('unapproved') {
-    <span class="text-sensitive unapproved" (click)="onSegmentClick(segment)"
-      title="Falschalarm. Klicken zum Schwärzen">
-      {{ segment.text }}
-    </span>
-    }
-    }
-    }
+  <!-- Review-Bereich mit eigenem Rahmen, Toolbar und lockerer Legende -->
+  <div class="review-workspace" [class.readonly-in-learning]="isLearningModeActive()">
+    <div class="review-toolbar">
+      <span class="review-hint">
+        @if (isLearningModeActive()) {
+        👀 Aktuelle Treffer im Überblick (im Lern-Modus nur zum Nachschauen)
+        } @else {
+        🔍 Klick auf ein Highlight schaltet den Status durch – nichts bleibt unentdeckt.
+        }
+      </span>
+    </div>
+
+    <div class="text-viewer-box">
+      @for (segment of textMap(); track $index) {
+      @switch (segment.textType) {
+      @case ('normal') {
+      <span class="text-normal">{{ segment.text }}</span>
+      }
+      @case ('unknown') {
+      <span class="text-sensitive unknown" (click)="onSegmentClick(segment)" title="Klicken zum Schwärzen">
+        {{ segment.text }}
+      </span>
+      }
+      @case ('approved') {
+      <span class="text-sensitive approved" (click)="onSegmentClick(segment)" title="Geschwärzt. Klicken zum Freigeben">
+        {{ segment.text }}
+      </span>
+      }
+      @case ('unapproved') {
+      <span class="text-sensitive unapproved" (click)="onSegmentClick(segment)"
+        title="Falschalarm. Klicken zum Schwärzen">
+        {{ segment.text }}
+      </span>
+      }
+      }
+      }
+    </div>
+
+    <div class="review-legend">
+      <span class="legend-item">
+        <span class="legend-dot unknown"></span>
+        <span><strong>Verdächtig:</strong> Noch offen</span>
+      </span>
+      <span class="legend-item">
+        <span class="legend-dot approved"></span>
+        <span><strong>Geschwärzt:</strong> Ab in den Schatten</span>
+      </span>
+      <span class="legend-item">
+        <span class="legend-dot unapproved"></span>
+        <span><strong>Freigegeben:</strong> Harmlos (diesmal)</span>
+      </span>
+    </div>
   </div>
 
+  @if (!isLearningModeActive()) {
   <div class="editor-actions">
     <button type="button" class="btn-secondary" (click)="cancel()">Abbrechen</button>
     <button type="button" class="btn-primary" (click)="saveChanges()">Überprüfung speichern 💾</button>
   </div>
+  }
 </div>

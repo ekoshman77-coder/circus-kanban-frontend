@@ -57,12 +57,9 @@ export class LiveCentralQueueService extends BaseCentralQueueService {
       takeUntil(this.destroy$)
     ).subscribe(() => {
       console.log('🔑 [LiveCentralQueueService] Login-Event empfangen! Erzwinge sofortigen Server-Fetch...');
-      const userId = this.authContext.getCurrentUserId();
-      if (userId) {
-        this.registry.forEach(handler => {
-          handler.forceFetchFromServer(userId).subscribe();
-        });
-      }
+      this.registry.forEach(handler => {
+        handler.forceFetchFromServer().subscribe();
+      });      
     })
   }
 
@@ -223,7 +220,7 @@ export class LiveCentralQueueService extends BaseCentralQueueService {
 
     from(handlers).pipe(
       concatMap(handler => {
-        return handler.refreshDataIfStale(userId);
+        return handler.refreshDataIfStale();
       }),
       finalize(() => {
         // 🔓 2. Fetched-Status auf FALSE setzen & wartende Queue sofort aufwecken!
@@ -234,7 +231,9 @@ export class LiveCentralQueueService extends BaseCentralQueueService {
         }
       })
     ).subscribe({
-      complete: () => console.log('✅ [CentralQueueService] Sequentieller Daten-Refresh abgeschlossen.')
+      complete: () => {
+ //       console.log('✅ [CentralQueueService] Sequentieller Daten-Refresh abgeschlossen.')
+      }
     });
   }
 

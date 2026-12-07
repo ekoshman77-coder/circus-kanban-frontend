@@ -1,4 +1,4 @@
-import { Component, input, output, signal, effect, Inject, inject } from '@angular/core';
+import { Component, input, output, signal, effect, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SensitiveMatch } from '../../../../models/sensitive-match';
 import { CreatePatternFromSelectionDto } from '../../../../repositories/dto/create-pattern-from-selection';
@@ -11,7 +11,6 @@ import { UserService } from '../../../../services/user/user-service';
 import { NotificationService } from '../../../../services/notification/notification-service';
 import { CreatePattern } from '../../../../models/create-pattern';
 
-// Struktur für die einzelnen Text-Häppchen im Viewer
 export interface TextSegment {
   text: string;
   textType: 'normal' | 'unknown' | 'approved' | 'unapproved';
@@ -30,33 +29,37 @@ export class SensitiveTextEditorComponent {
   public matches = input<SensitiveMatch[]>([]);
   public masterDataService = inject(MasterDataService);
   private predictorService = inject(UniversalPredictorService);
-  public sanitizationService = inject(SanitizationService)
+  public sanitizationService = inject(SanitizationService);
   private userService = inject(UserService);
   private notificationService = inject(NotificationService);
-  
+
   public editFinished = output<Map<string, boolean | null>>();
   public cancelled = output<void>();
+  public patternCreated = output<CreatePatternFromSelectionDto>();
 
   public feedbackMap = signal<Map<string, boolean | null>>(new Map());
   public patternTypes = this.masterDataService.patternTypes;
   public textMap = signal<TextSegment[]>([]);
   public isSaving = signal<boolean>(false);
-  
+
   // Lern-Modus Zustände
   public isLearningModeActive = signal<boolean>(false);
   public selectedTextForPattern = signal<string>('');
-  public selectedPatternType = signal<'EXACT' | 'KEYWORD_VALUE_BEFORE' | 'KEYWORD_VALUE_AFTER'>('KEYWORD_VALUE_BEFORE');
+  public selectedPatternType = signal<'EXACT' | 'KEYWORD_VALUE_BEFORE' | 'KEYWORD_VALUE_AFTER'>('KEYWORD_VALUE_AFTER');
   public patternReason = signal<string>('SENSITIVE_DATA');
-
-  // 📋 Liste aller bekannten Reasons aus der Datenbank für das Frontend
   public availableReasons = signal<string[]>([]);
 
-  public patternCreated = output<CreatePatternFromSelectionDto>();
+  // Versionstrigger, um den Lern-Text sauber auf den unveränderten Ausgangstext zurückzusetzen
+  public learningTextResetKey = signal<number>(0);
+
+  public selectablePatternTypes = computed(() =>
+    (this.patternTypes() ?? []).filter((t) => t !== 'REGEX')
+  );
 
   constructor() {
     effect(() => {
       const currentText = this.text();
-      const currentMatches = this.matches();
+      this.matches();
 
       if (currentText && currentText.length > 0) {
         this.parseTextWithMatches();
@@ -88,8 +91,8 @@ export class SensitiveTextEditorComponent {
         });
       }
 
-      const currentStatus = feedback.has(match.id) 
-        ? feedback.get(match.id) 
+      const currentStatus = feedback.has(match.id)
+        ? feedback.get(match.id)
         : match.isApproved;
 
       let textType: 'unknown' | 'approved' | 'unapproved' = 'unknown';
@@ -97,13 +100,11 @@ export class SensitiveTextEditorComponent {
         textType = 'approved';
       } else if (currentStatus === false) {
         textType = 'unapproved';
-      } else {
-        textType = 'unknown';
       }
 
       segments.push({
         text: fullText.substring(match.startIndex, match.endIndex),
-        textType: textType,
+        textType,
         matchId: match.id
       });
 
@@ -121,6 +122,7 @@ export class SensitiveTextEditorComponent {
   }
 
   public onSegmentClick(segment: TextSegment): void {
+    if (this.isLearningModeActive()) return;
     if (segment.textType === 'normal' || !segment.matchId) return;
 
     const currentMap = new Map(this.feedbackMap());
@@ -132,8 +134,6 @@ export class SensitiveTextEditorComponent {
       nextStatus = false;
     } else if (currentStatus === false) {
       nextStatus = null;
-    } else {
-      nextStatus = true;
     }
 
     currentMap.set(matchId, nextStatus);
@@ -150,17 +150,29 @@ export class SensitiveTextEditorComponent {
   }
 
   public toggleLearningMode(): void {
-    const newState = !this.isLearningModeActive();
-    this.isLearningModeActive.set(newState);
-    this.selectedTextForPattern.set('');
+    const nextState = !this.isLearningModeActive();
+    this.isLearningModeActive.set(nextState);
+    this.resetLearningText();
 
-    // Wenn der Lernmodus aktiviert wird, laden wir direkt die bekannten Reasons vom Backend!
-    if (newState) {
+    if (nextState) {
       this.loadExistingReasons();
     }
   }
 
-private loadExistingReasons(): void {
+  // Setzt ausschließlich den Lern-Modus-Textbereich und die aktuelle Auswahl zurück
+  public resetLearningText(): void {
+    window.getSelection()?.removeAllRanges();
+    this.selectedTextForPattern.set('');
+    this.patternReason.set('SENSITIVE_DATA');
+    this.learningTextResetKey.update(k => k + 1);
+
+    const container = document.querySelector('.learning-text-box') as HTMLElement | null;
+    if (container) {
+      container.scrollTop = 0;
+    }
+  }
+
+  private loadExistingReasons(): void {
     const userId = this.userService.getCurrentUserId();
     if (!userId) return;
 
@@ -171,7 +183,6 @@ private loadExistingReasons(): void {
     });
   }
 
-  // Wird aufgerufen, wenn der Admin Text markiert
   public onTextMouseUp(): void {
     if (!this.isLearningModeActive()) return;
 
@@ -182,50 +193,41 @@ private loadExistingReasons(): void {
     if (!selectedString || selectedString.length < 2) return;
 
     const fullText = this.text();
-    
-    // 🎯 Exakte Start-Position direkt über die DOM-Range des Browsers ermitteln!
     let selStart = -1;
     let selEnd = -1;
 
     try {
       const range = selection.getRangeAt(0);
-      const container = document.querySelector('.text-viewer-box');
-      
+      const container = document.querySelector('.learning-text-box');
+
       if (container && container.contains(range.commonAncestorContainer)) {
-        // Wir erstellen eine Hilfs-Range vom Anfang des Containers bis zum Start der Auswahl
         const preRange = range.cloneRange();
         preRange.selectNodeContents(container);
         preRange.setEnd(range.startContainer, range.startOffset);
-        
-        // Die Länge dieser Vor-Range ist exakt der Start-Index im Gesamttext!
+
         selStart = preRange.toString().length;
         selEnd = selStart + selectedString.length;
       } else {
-        // Fallback falls der Container mal nicht greift
         selStart = fullText.indexOf(selectedString);
         selEnd = selStart + selectedString.length;
       }
-    } catch (e) {
+    } catch {
       selStart = fullText.indexOf(selectedString);
       selEnd = selStart + selectedString.length;
     }
 
     if (selStart === -1) return;
 
-    // 🎯 Auf Überschneidungen mit bereits existierenden Matches prüfen
     const existingMatches = this.matches() || [];
-    const hasOverlap = existingMatches.some(match => {
-      return selStart < match.endIndex && selEnd > match.startIndex;
-    });
+    const hasOverlap = existingMatches.some(
+      (match) => selStart < match.endIndex && selEnd > match.startIndex
+    );
 
     if (hasOverlap) {
       console.warn('⚠️ Markierung überschneidet sich mit einem bereits vorhandenen Match!');
-      
-      // Auswahl im Browser direkt aufheben
       selection.removeAllRanges();
       this.selectedTextForPattern.set('');
-      
-      // 🚀 Jetzt greift die Notification garantiert!
+
       this.notificationService.showNotification(
         'Die Markierung überschneidet sich mit einem bereits erkannten sensiblen Bereich.',
         'error'
@@ -233,36 +235,14 @@ private loadExistingReasons(): void {
       return;
     }
 
-    // Wenn alles sauber ist: Muster-Konstruktion starten
     this.selectedTextForPattern.set(selectedString);
-    this.fetchReasonPrediction(selectedString, this.selectedPatternType());
-  }
-
-  private fetchReasonPrediction(text: string, type: string): void {
-    const userId = this.userService.getCurrentUserId();
-    if (!userId) return;
-
-    // Wir nutzen hier unseren UniversalPredictorService und übergeben den patternType!
-    this.predictorService.predict(text, userId, 'sanitization', type).then(prediction => {
-      if (prediction) {
-        this.patternReason.set(prediction);
-      }
-    }).catch(err => {
-      console.error('Fehler bei Reason-Vorhersage:', err);
-    });
   }
 
   public onPatternTypeChange(newType: string): void {
     this.selectedPatternType.set(newType as any);
-
-    const currentText = this.selectedTextForPattern();
-    if (currentText) {
-      // Bei Typ-Wechsel direkt neue Vorhersage beim Backend holen
-      this.fetchReasonPrediction(currentText, newType);
-    }
   }
-  
-public submitNewPattern(): void {
+
+  public submitNewPattern(): void {
     const text = this.selectedTextForPattern();
     if (!text || text.trim().length === 0) return;
 
@@ -274,26 +254,22 @@ public submitNewPattern(): void {
 
     this.isSaving.set(true);
 
-    // 🚀 Über die Queue einreihen (unterstützt Offline-Modus & Labor-Sandbox!)
     this.sanitizationService.createPattern(
-      text, 
-      this.selectedPatternType(), 
+      text,
+      this.selectedPatternType(),
       this.patternReason() || 'SENSITIVE_DATA'
     );
 
-    // Erfolgreich eingereiht -> UI-Zustand direkt aufräumen
     this.selectedTextForPattern.set('');
-    this.patternReason.set('');
+    this.patternReason.set('SENSITIVE_DATA');
     this.isLearningModeActive.set(false);
     this.isSaving.set(false);
 
-    // Notification ausgeben
     this.notificationService.showNotification(
       'Muster erfolgreich zur Erstellung in die Warteschlange eingereiht.',
       'success'
     );
 
-    // Event für das übergeordnete Board emittieren
     this.patternCreated.emit(dto);
   }
 }

@@ -1,6 +1,6 @@
-import { inject, Injectable, Signal, signal } from '@angular/core';
-import { Observable, of, throwError } from 'rxjs';
-import { map, catchError, switchMap } from 'rxjs/operators';
+import { DestroyRef, inject, Injectable, Signal, signal } from '@angular/core';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { map, catchError, finalize, tap, takeUntil } from 'rxjs/operators';
 import { BaseQueueDataManager } from '../../central-queue/base-queue-data-manager';
 import { TodoRepository } from '../../../repositories/todo-repository';
 import { UserService } from '../../user/user-service';
@@ -8,188 +8,227 @@ import { ConnectionService } from '../../connection/connection-service';
 import { QueueHandlerName } from '../../../enums/queue-handler-name';
 import { Todo } from '../../../models/todo';
 import { QueueItem } from '../../../models/queue-items/queue-item';
-import { AdminTodoStateProvider } from './admin-todo-state-rpovider';
 import { AdminTodoFilter } from '../../../repositories/dto/admin-todo-filter';
-import { SanitizationFeedbackPayload, TodoAction } from '../../../models/queue-items/todo-queue-payload';
-import { SanitizationFeedback } from '../../../models/sanitiziation-feedback';
+import { SanitizationFeedbackPayload, TodoAction, TodoSanitizationPayload } from '../../../models/queue-items/todo-queue-payload';
+import { AdminTodosState, AdminTodoStateProvider } from './admin-todo-state-rpovider';
+import { ISanitizationFeedbackDTO, ISanitizationFeedbackItemDTO } from '../../../repositories/dto/senisitive-feedback-dto';
+import { SanitizationDataManager } from '../../ai/sanitization/sanitization-data-manager';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { SensitiveMatch } from '../../../models/sensitive-match';
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AdminTodoDataManagerService extends BaseQueueDataManager<AdminTodoStateProvider> {
   private todoRepository = inject(TodoRepository);
   private userService = inject(UserService);
-  
-  // 🌐 Unser smarter ConnectionService!
+  private sanitizationDataManager = inject(SanitizationDataManager);
+
   public connectionService = inject(ConnectionService);
 
-  // 🎛️ Zustand für Filter & Status
   public activeFilter = signal<AdminTodoFilter | null>(null);
   public isLoading = signal<boolean>(false);
 
+  private destroyRef = inject(DestroyRef);
+  
+
   constructor() {
     super(QueueHandlerName.ADMIN_TODO);
+
+    this.sanitizationDataManager.patternCreated$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        setTimeout(() => {
+          if (this.queueService.hasPendingItems()) return;
+          this.forceFetchFromServer().subscribe({
+            error: (err) =>
+              console.error('❌ [AdminTodoDataManager] Refresh nach Muster-Erstellung fehlgeschlagen:', err),
+          });
+        }, 0);
+      });
   }
 
   protected override createStateProvider(): AdminTodoStateProvider {
     return new AdminTodoStateProvider();
   }
 
-  public get adminTodosPool(): Signal<Todo[]> {
-    return this.getSignal() as Signal<Todo[]>;
+  public get adminTodosState(): Signal<AdminTodosState> {
+    return this.getSignal() as Signal<AdminTodosState>;
+  }
+
+  private findTodoById(id: string): Todo | undefined {
+    const state = this.adminTodosState();
+    return state.active.find((t) => t.id === id) ?? state.deleted.find((t) => t.id === id);
+  }
+
+  private isTodoDeleted(id: string): boolean {
+    return this.adminTodosState().deleted.some((t) => t.id === id);
+  }
+
+  private getAdminTodoTaskById(id: string): string {
+    return this.findTodoById(id)?.task || 'Unbenanntes Ticket';
   }
 
   // ==========================================
-  // 🔄 FETCH LOGIK (Online-Only / Direct Fetch)
+  // FETCH LOGIK
   // ==========================================
-  protected override fetchFromServer(userId: string): Observable<void> {
-    const setTodosAction: TodoAction = 'SET_TODOS'
-    const emptyPayload = {
-        todos: []
-    }
 
-    // 🛡️ Guard 1: Echter Server-Verbindungs-Check über den ConnectionService
-    if (!this.connectionService.isOnline()) {
-      this.stateProvider.applyActionPayload(setTodosAction, emptyPayload);
-      return of(undefined);
-    }
-
-    // 🛡️ Guard 2: Nur für Admins
+  protected override fetchRawDataFromServer(): Observable<any> {
     if (!this.userService.isAdmin()) {
-      this.stateProvider.applyActionPayload(setTodosAction, emptyPayload);
-      return of(undefined);
-    }
-
-    const filter = this.activeFilter();
-
-    // 🛡️ Guard 3: Schutz vor Datenflut (Gültiges Filter-Kriterium erforderlich)
-    const hasValidFilter = !!filter && filter.isValid()
-
-    if (!hasValidFilter) {
-      this.stateProvider.applyActionPayload(setTodosAction, emptyPayload);
-      return of(undefined);
+      return of({ active: [], deleted: [] });
     }
 
     this.isLoading.set(true);
 
-    // 🚀 Gefilterter Abruf direkt vom Server
-    return this.todoRepository.getAdminTodosByFilter(filter).pipe(
-      map((backendTodosJson) => {
-        const liveTodos = backendTodosJson.map(json => Todo.fromJson(json));
-        this.stateProvider.applyActionPayload(setTodosAction, {todos: liveTodos});
-        this.isLoading.set(false);
-      }),
+    // Holt den gesamten Admin-Bestand auf einmal (ohne Filter-DTO)
+    return this.todoRepository.getAllAdminTodos().pipe(
       catchError((err) => {
-        console.error('❌ [AdminTodoDataManager] Fehler beim Laden der gefilterten Todos:', err);
-        this.stateProvider.applyActionPayload(setTodosAction, emptyPayload);
+        console.error('❌ [AdminTodoDataManager] Fehler beim Laden der Admin-Todos:', err);
+        return of({ active: [], deleted: [] });
+      }),
+      finalize(() => {
         this.isLoading.set(false);
-        return of(undefined);
       })
     );
   }
 
-  /**
-   * 🎛️ Wird aufgerufen, wenn der Admin in der UI den Filter ändert
-   */
-  public applyFilter(newFilter: AdminTodoFilter): void {
-    this.activeFilter.set(newFilter);
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) {
-        return
+  protected override writeFetchedData(data: any): void {
+    // Falls das Backend bereits { active, deleted } liefert, direkt übergeben;
+    // falls noch ein einzelnes Array kommt, sauber in `active` schreiben:
+    if (data && (Array.isArray(data.active) || Array.isArray(data.deleted))) {
+      this.stateProvider.applyActionPayload('SET_TODOS', {
+        active: data.active ?? [],
+        deleted: data.deleted ?? [],
+      });
+      return;
     }
-    // Nutzt forceFetchFromServer aus der BaseClass (umgeht den Cooldown-Timer)
-    this.forceFetchFromServer(currentUserId).subscribe();
+
+    const todos = Array.isArray(data) ? data : [];
+    this.stateProvider.applyActionPayload('SET_TODOS', {
+      active: todos,
+      deleted: [],
+    });
   }
 
-/**
-   * 👑 Admin: To-Do archivieren (Soft-Delete) über die CentralQueue
-   */
+  // ==========================================
+  // PUBLIC ACTIONS (Optimistic Updates + Queue)
+  // ==========================================
+
+  protected override handleWithoutSnapshot(item: QueueItem): void {
+    const payload = item.payload as TodoSanitizationPayload
+    const id = item.payload?.id;
+    if (!id) return;
+
+    switch (item.action) {
+      case 'DELETE':
+        // Löschen fehlgeschlagen -> zurück von `deleted` nach `active`
+        this.stateProvider.applyActionPayload('RESTORE', { id });
+        break;
+      case 'RESTORE':
+        // Wiederherstellen fehlgeschlagen -> zurück von `active` nach `deleted`
+        this.stateProvider.applyActionPayload('DELETE', { id });
+        break;
+    }
+  }
+
   public archiveTodo(id: string): void {
     const taskTitle = this.getAdminTodoTaskById(id);
 
-    // 1. Lokalen State sofort aktualisieren (Optimistic / Immediate Feedback)
+    // Kein Full-List-Snapshot: Verschiebt von `active` nach `deleted`
     this.stateProvider.applyActionPayload('DELETE', { id });
 
-    // 2. Payload für die Queue bauen
-    const payload = {
+    this.queueService.enqueue(this.serviceName, 'DELETE', {
       id,
       displayInfo: {
         category: 'Admin-Verwaltung',
-        title: `Archivieren: ${taskTitle}`
-      }
-    };
-
-    // 3. In die CentralQueue einspeisen!
-    this.queueService.enqueue(this.serviceName, 'DELETE', payload);
+        title: `Löschen: ${taskTitle}`,
+      },
+    });
   }
 
-  /**
-   * 👑 Admin: To-Do aus dem Archiv wiederherstellen über die CentralQueue
-   */
   public restoreTodo(id: string): void {
     const taskTitle = this.getAdminTodoTaskById(id);
 
-    // 1. Lokalen State sofort aktualisieren
+    // Kein Full-List-Snapshot: Verschiebt von `deleted` nach `active`
     this.stateProvider.applyActionPayload('RESTORE', { id });
 
-    // 2. Payload für die Queue bauen
-    const payload = {
+    this.queueService.enqueue(this.serviceName, 'RESTORE', {
       id,
       displayInfo: {
         category: 'Admin-Verwaltung',
-        title: `Wiederherstellen: ${taskTitle}`
-      }
-    };
-
-    // 3. In die CentralQueue einspeisen!
-    this.queueService.enqueue(this.serviceName, 'RESTORE', payload);
+        title: `Wiederherstellen: ${taskTitle}`,
+      },
+    });
   }
 
-  // Kleine Hilfsmethode, um den Titel für das DisplayInfo zu finden
-  private getAdminTodoTaskById(id: string): string {
-    const todo = this.adminTodosPool().find(t => t.id === id);
-    return todo?.task || 'Unbenanntes Ticket';
+// In AdminTodoDataManagerService:
+public saveSanitizationFeedback(
+  todoId: string,
+  matches: SensitiveMatch[],
+  feedbackMap: Map<string, boolean | null>
+): void {
+  const feedbacks: ISanitizationFeedbackItemDTO[] = [];
+
+  for (const match of matches) {
+    const userChoice = feedbackMap.get(match.id);
+    if (userChoice !== null && userChoice !== undefined) {
+      feedbacks.push({
+        match: {
+          id: match.id,
+          startIndex: match.startIndex,
+          endIndex: match.endIndex,
+          patternId: match.patternId,
+          reason: match.reason,
+          isApproved: match.isApproved ?? null,
+          source: match.source,
+        },
+        feedback: userChoice,
+      });
+    }
   }
 
-  public saveSanitizationFeedback(feedbackDto: SanitizationFeedback, todoId: string): void {
-    const taskTitle = this.getAdminTodoTaskById(todoId);
-
-    const payload: SanitizationFeedbackPayload = {
-      id: todoId,
-      feedbackDto,
-      displayInfo: {
-        category: 'Admin-Verwaltung',
-        title: `Sensible Daten prüfen: ${taskTitle}`
-      }
-    };
-
-    this.queueService.enqueue(this.serviceName, 'SANITIZE_FEEDBACK', payload);
+  if (feedbacks.length === 0) {
+    return;
   }
+
+  const feedbackDto: ISanitizationFeedbackDTO = {
+    todoId,
+    feedbacks,
+  };
+
+  const taskTitle = this.getAdminTodoTaskById(todoId);
+  const payload: SanitizationFeedbackPayload = {
+    id: todoId,
+    feedbackDto,
+    displayInfo: {
+      category: 'Admin-Verwaltung',
+      title: `Sensible Daten prüfen: ${taskTitle}`,
+    },
+  };
+
+  this.queueService.enqueue(this.serviceName, 'SANITIZE_FEEDBACK', payload);
+}
 
   // ==========================================
-  // 🚫 LEERE ROLLBACKS (Kein Snapshot-Müll)
+  // QUEUE EXECUTION & ROLLBACK OHNE SNAPSHOT
   // ==========================================
+
   public override executeQueueItem(item: QueueItem): Observable<any> {
-    const action = item.action;
+    const action = item.action as TodoAction;
     const payload = item.payload;
 
     switch (action) {
       case 'RESTORE': {
-        return this.todoRepository.restoreAdminTodo(payload.id).pipe(
-            switchMap(() => this.forceFetchFromServer())
-        );
+        return this.todoRepository.restoreAdminTodo(payload.id);
       }
       case 'DELETE': {
-        return this.todoRepository.deleteTodo(payload.id).pipe(
-            switchMap(() => this.forceFetchFromServer())
-        );
+        return this.todoRepository.deleteTodo(payload.id);
       }
-
       case 'SANITIZE_FEEDBACK': {
-        const payload = item.payload as any;
-        return this.todoRepository.sendSanitizationFeedback(payload.feedbackDto).pipe(
-          switchMap(() => {
-            return this.forceFetchFromServer();
+        const sanPayload = payload as SanitizationFeedbackPayload;
+        return this.todoRepository.sendSanitizationFeedback(sanPayload.feedbackDto).pipe(
+          tap((updatedTodo: Todo) => {
+            this.stateProvider.applyActionPayload('SANITIZE_FEEDBACK', { todo: updatedTodo });
           })
         );
       }
@@ -199,6 +238,4 @@ export class AdminTodoDataManagerService extends BaseQueueDataManager<AdminTodoS
     }
   }
 
-  protected override handleWithoutSnapshot(item: QueueItem): void {
-  }
 }
