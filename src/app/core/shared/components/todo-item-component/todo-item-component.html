@@ -97,11 +97,13 @@
         </label>
 
         <!-- ⏱️ NEU: Schnellzugriff für Arbeitszeit auf der Todo-Karte -->
+        @if (!item().done && item().todo.teamStatus !== 'DONE') {
         <button class="btn-utility btn-action-worklog" 
                 title="Arbeitszeit erfassen"
                 (click)="openWorkLogModal()">
           ⏱️
         </button>
+        }    
 
         <button class="btn-utility btn-action-edit" 
                 [class.hidden-edit]="item().done" 

@@ -83,7 +83,7 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
           return;
         }
         this.lastFetchTimestamp = Date.now();
-        this.logger.info(this.serviceName, `✅ [Refresh] Erfolgreich abgeschlossen.`);
+//        this.logger.info(this.serviceName, `✅ [Refresh] Erfolgreich abgeschlossen.`);
       }),
       map(() => true),
       catchError((err) => {

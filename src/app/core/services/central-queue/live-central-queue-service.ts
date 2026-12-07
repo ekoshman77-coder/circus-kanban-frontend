@@ -231,7 +231,9 @@ export class LiveCentralQueueService extends BaseCentralQueueService {
         }
       })
     ).subscribe({
-      complete: () => console.log('✅ [CentralQueueService] Sequentieller Daten-Refresh abgeschlossen.')
+      complete: () => {
+ //       console.log('✅ [CentralQueueService] Sequentieller Daten-Refresh abgeschlossen.')
+      }
     });
   }
 

@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { PatternSamdboxModal } from './pattern-sandbox-modal';
+import { PatternCardComponent } from './pattern-card-component';
 
-describe('PatternSamdboxModal', () => {
-  let component: PatternSamdboxModal;
-  let fixture: ComponentFixture<PatternSamdboxModal>;
+describe('PatternCardComponent', () => {
+  let component: PatternCardComponent;
+  let fixture: ComponentFixture<PatternCardComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [PatternSamdboxModal]
+      imports: [PatternCardComponent]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(PatternSamdboxModal);
+    fixture = TestBed.createComponent(PatternCardComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

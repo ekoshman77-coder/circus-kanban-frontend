@@ -13,41 +13,73 @@ export class UniversalPredictorService {
   private aiRepository = inject(AiRepository);
   private connectionService = inject(ConnectionService);
 
+  private static readonly VALID_SANITIZATION_PATTERN_TYPES = new Set([
+    'EXACT',
+    'KEYWORD_VALUE_AFTER',
+    'KEYWORD_VALUE_BEFORE',
+    'REGEX',
+  ]);
+
   /**
    * Sagt die am besten passende Kategorie für ein To-Do oder eine Notiz voraus.
    */
   public async predict(
-    text: string, 
-    userId: string, 
-    contextType: 'todo' | 'note' | 'sanitization', 
-    patternType?: string
+    text: string,
+    userId: string,
+    contextType: 'todo' | 'note' | 'sanitization',
+    extraParams?: Record<string, unknown>
   ): Promise<string> {
-    if (!text || text.trim().length < 3) return '';
+    console.log('UniversalPredictService predict text, contextType, extraParams', text, contextType, extraParams)
+    
+    if (!text || text.trim().length < 2) return '';
+
+    const resolvedParams = this.resolveAndValidateExtraParams(contextType, extraParams);
+    if (contextType === 'sanitization' && !resolvedParams) {
+      return '';
+    }
 
     if (this.connectionService.status() === 'ONLINE') {
       try {
-        console.log("prediction from service läuft");
-        
-        // Argumente dynamisch zusammenbauen, damit undefined nicht erzwungen wird
-        const args: [string, 'todo' | 'note' | 'sanitization', string?] = [text, contextType];
-        if (patternType !== undefined) {
-          args.push(patternType);
-        }
+        console.log('prediction from service läuft');
 
-        return (await firstValueFrom(
-          this.aiRepository.getServerPrediction(...args)
-        )).suggestedCategory;
+        return (
+          await firstValueFrom(
+            this.aiRepository.getServerPrediction(text, contextType, resolvedParams)
+          )
+        ).suggestedCategory;
       } catch (err) {
         console.warn('⚡ Server-KI nicht erreichbar...');
       }
     }
 
-    // 💡 Fallback auf Offline-Heuristik, wenn offline oder nach Serverfehler
     if (contextType === 'todo' || contextType === 'note') {
       return this.predictOffline(text, userId, contextType);
     }
 
     return '';
+  }
+
+  private resolveAndValidateExtraParams(
+    contextType: 'todo' | 'note' | 'sanitization',
+    extraParams?: Record<string, unknown>
+  ): Record<string, unknown> | undefined {
+    if (contextType !== 'sanitization') {
+      return extraParams;
+    }
+
+    const rawPatternType = extraParams?.['patternType'];
+    if (
+      typeof rawPatternType !== 'string' ||
+      !UniversalPredictorService.VALID_SANITIZATION_PATTERN_TYPES.has(rawPatternType)
+    ) {
+      console.error(
+        '[UniversalPredictorService] Ungültiger oder fehlender patternType für contextType "sanitization":',
+        rawPatternType
+      );
+      return undefined;
+    }
+
+    return { ...extraParams, patternType: rawPatternType };
   }
 
   /**

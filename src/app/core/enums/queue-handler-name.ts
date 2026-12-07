@@ -14,4 +14,5 @@ export enum QueueHandlerName {
   ADMIN_TODO = 'Admin todo',
   DRAFT = 'Draft', 
   SANITIZATION = 'Sanitization',
+  SENSITIVE_PATTERN = 'Sensitive pattern'
 }

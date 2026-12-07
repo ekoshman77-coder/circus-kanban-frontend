@@ -27,28 +27,34 @@ export interface MilestoneSuggestionsResponse {
 export class AiRepository {
   private http = inject(HttpClient);
 
-/**
-   * Holt den KI-Vorschlag live vom Server (unterstützt jetzt auch Sanitization mit 2 Parametern!)
-   */
+  /**
+     * Holt den KI-Vorschlag live vom Server (unterstützt jetzt auch Sanitization mit 2 Parametern!)
+     */
   public getServerPrediction(
-    text: string, 
-    contextType: 'todo' | 'note' | 'sanitization', 
-    patternType?: string
+    text: string,
+    contextType: 'todo' | 'note' | 'sanitization',
+    extraParams?: Record<string, unknown>
   ): Observable<{ suggestedCategory: string }> {
-    console.log("AiRepository getServerPrediction")
+    console.log('AiRepository getServerPrediction extraParams', extraParams);
+
     if (contextType === 'note') {
-      return this.http.post<{ suggestedCategory: string }>(aiNotePredictionUrl, { text });
-    }
-    if (contextType === 'sanitization') {
-      // 🎯 Übergibt jetzt exakt selectedText und patternType an das neue Backend-DTO!
-      return this.http.post<{ suggestedCategory: string }>(aiSanitizationPredictionUrl, { 
-        selectedText: text, 
-        patternType: patternType ?? 'EXACT' 
+      return this.http.post<{ suggestedCategory: string }>(aiNotePredictionUrl, {
+        text,
+        ...(extraParams ?? {}),
       });
     }
-    
-    // Fallback für To-Dos
-    return this.http.post<{ suggestedCategory: string }>(aiPredictionApiUrl, { text });
+
+    if (contextType === 'sanitization') {
+      return this.http.post<{ suggestedCategory: string }>(aiSanitizationPredictionUrl, {
+        ...(extraParams ?? {}),
+        selectedText: text,
+      });
+    }
+
+    return this.http.post<{ suggestedCategory: string }>(aiPredictionApiUrl, {
+      text,
+      ...(extraParams ?? {}),
+    });
   }
 
   /**
@@ -66,11 +72,11 @@ export class AiRepository {
     // Fallback für To-Dos
     return this.http.get<string[]>(aiCategoriesApiUrl);
   }
-    
+
   /**
    * ⏱️ Holt die globale Aufwandsschätzung live vom Server
    */
-  public getServerEffortPrediction(payload: { text: string; contextType: string}): Observable<{ suggestedEffort: number, benchmarkMessage: string }> {
+  public getServerEffortPrediction(payload: { text: string; contextType: string }): Observable<{ suggestedEffort: number, benchmarkMessage: string }> {
     return this.http.post<{ suggestedEffort: number, benchmarkMessage: string }>(aiPredictionEffortUrl, payload);
   }
 
@@ -78,7 +84,7 @@ export class AiRepository {
    * Holt die 2 Vorschläge inkl. roundId vom Server
    */
   public getPlannerRecommendation(payload: PlannerRecommendationRequest): Observable<PlannerRecommendationsResponse> {
-    console.log("AiRepository:: Start loading recommendation", payload) 
+    console.log("AiRepository:: Start loading recommendation", payload)
     return this.http.post<PlannerRecommendationsResponse>(smartPlannerUrl, payload);
   }
 
@@ -87,9 +93,9 @@ export class AiRepository {
    */
   public getDailyBlueprint(): Observable<DailyBlueprintResponse> {
     console.log("AiRepository:: Start loading daily blueprint");
-    return this.http.get<DailyBlueprintResponse>(aiDailyBlueprintUrl); 
+    return this.http.get<DailyBlueprintResponse>(aiDailyBlueprintUrl);
   }
-  
+
   /**
    * Sendet das präzise Runden-Feedback an den Server
    */
@@ -97,7 +103,7 @@ export class AiRepository {
     console.log("AiRepository:: Start sending feedback", dto);
     return this.http.post<void>(smartPlannerFeedbackUrl, dto);
   }
-  
+
   /**
    * Holt die Meilenstein-Vorschläge live basierend auf dem Projekttitel
    */
@@ -135,7 +141,7 @@ export class AiRepository {
     console.log("AiRepository trackMilestoneIgnore payload =", payload)
     return this.http.post<void>(trackAiIgnoredMilestoneUrl, payload)
   }
-  
+
   /**
    * Strafbank-Tracking: Sagt der KI, dass ein Vorschlag weggeklickt wurde
    */
@@ -173,8 +179,8 @@ export class AiRepository {
   }
 
   // retrain ai
-  public retrainAi(): Observable<void>{
+  public retrainAi(): Observable<void> {
     console.log("AiRepository:: Start retrin Ai");
-    return this.http.post<void>(aiRetrainUrl, {});     
+    return this.http.post<void>(aiRetrainUrl, {});
   }
 }

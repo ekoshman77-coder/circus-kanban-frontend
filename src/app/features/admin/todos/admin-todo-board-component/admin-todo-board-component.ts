@@ -10,7 +10,7 @@ import { SensitiveTextEditorComponent } from '../../../../core/shared/components
 import { CreatePatternFromSelectionDto } from '../../../../core/repositories/dto/create-pattern-from-selection';
 import { ProjectService } from '../../../../core/services/project/project-service';
 import { CreatePattern } from '../../../../core/models/create-pattern';
-import { PatternSandboxModalComponent } from '../pattern-sandbox-modal/pattern-sandbox-modal';
+import { PatternSandboxModalComponent } from '../../sensible-pattern/pattern-sandbox-modal/pattern-sandbox-modal';
 
 @Component({
   selector: 'app-admin-todo-board-component',
@@ -18,7 +18,7 @@ import { PatternSandboxModalComponent } from '../pattern-sandbox-modal/pattern-s
     CommonModule, 
     FormsModule, 
     DragDropModule, 
-    SensitiveTextEditorComponent, PatternSandboxModalComponent
+    SensitiveTextEditorComponent
   ],
   templateUrl: './admin-todo-board-component.html',
   styleUrl: './admin-todo-board-component.css',

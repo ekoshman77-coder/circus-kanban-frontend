@@ -10,6 +10,7 @@ import { ProjectService } from '../../../core/services/project/project-service';
 import { WorkLog } from '../../../core/models/work-log';
 import { Todo } from '../../../core/models/todo';
 import { FormatMinutesPipe } from '../../../core/shared/pipes/format-minutes/format-minutes-pipe';
+import { NotificationService } from '../../../core/services/notification/notification-service';
 
 @Component({
   selector: 'app-work-logs-drawer',
@@ -24,6 +25,7 @@ export class WorkLogsDrawerComponent {
   private masterDataService = inject(MasterDataService);
   private userService = inject(UserService);
   private projectService = inject(ProjectService);
+  private notificationService = inject(NotificationService)
   private fb = inject(FormBuilder);
 
   userId = input<string>('');
@@ -134,6 +136,14 @@ export class WorkLogsDrawerComponent {
     }
 
     const data = this.inputForm.getRawValue();
+
+    const selectedTodo = data.todo;
+    if (!selectedTodo || selectedTodo.done || selectedTodo.teamStatus === 'DONE') {
+      console.warn('⚠️ [WorkLogsDrawer] Geschlossene Todos erlauben keine neuen Work-Logs.');
+      this.notificationService.showNotification('Für geschlossene Aufgaben können keine neuen Work-Logs erfasst werden.', 'error')
+      return;
+    }
+
     const log = new WorkLog({
       todoId: data.todo?.id ?? '',
       userId: data.user?.id ?? '',
