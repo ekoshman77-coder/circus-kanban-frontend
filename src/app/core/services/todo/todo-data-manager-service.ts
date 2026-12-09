@@ -34,7 +34,7 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
   public gamificationSignal = signal<GamificationResult | null>(null);
   public streakSignal = signal<StreakInfoDto | null>(null);
 
-    public get allTodosPool(): Signal<Todo[]> {
+  public get allTodosPool(): Signal<Todo[]> {
     return this.getSignal() as Signal<Todo[]>;
   }
 
@@ -54,7 +54,7 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
     ])
       .pipe(
         filter(([user, status]) => user !== null && status === 'ONLINE'),
-        switchMap(([user]) => this.streakRepository.syncAndGetStreakInfo(user!.id))
+        switchMap(() => this.streakRepository.syncAndGetStreakInfo())
       )
       .subscribe({
         next: (streakInfo) => this.streakSignal.set(streakInfo),
@@ -66,12 +66,12 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
     return new TodoStateProvider();
   }
 
-  
+
   // ==========================================
   // PUBLIC ACTIONS (Optimistic Updates + Queue)
   // ==========================================
 
-public createTodo(todo: Todo): void {
+  public createTodo(todo: Todo): void {
     const snapshot = this.stateProvider.createSnapshot();
 
     this.stateProvider.applyActionPayload('CREATE', { todo });
@@ -156,7 +156,7 @@ public createTodo(todo: Todo): void {
     };
     this.queueService.enqueue(this.serviceName, 'BULK_DELETE_ALL', payload);
   }
-  
+
   // ==========================================
   // QUEUE EXECUTION & FETCH
   // ==========================================
@@ -202,13 +202,15 @@ public createTodo(todo: Todo): void {
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    return this.todoRepository.getRelevantTodos(userId).pipe(
-      map((serverTodos: Todo[]): void => {
-        const mappedTodos = serverTodos.map((t) => new Todo(t));
-        this.stateProvider.applyActionPayload('SET_TODOS', { todos: mappedTodos });
-      })
+  // In TodoDataManagerService
+  protected override fetchRawDataFromServer(): Observable<Todo[]> {
+    return this.todoRepository.getRelevantTodos().pipe(
+      map((serverTodos: Todo[]) => serverTodos.map((t) => new Todo(t)))
     );
+  }
+
+  protected override writeFetchedData(todos: Todo[]): void {
+    this.stateProvider.applyActionPayload('SET_TODOS', { todos });
   }
 
   public override checkAndReplaceIds(item: QueueItem, localId: string, serverId: string): void {

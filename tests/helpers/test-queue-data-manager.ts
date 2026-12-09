@@ -59,7 +59,7 @@ export class TestQueueDataManager extends BaseQueueDataManager {
     this.handleWithoutSnapshotImpl(item);
   }
 
-  protected fetchFromServer(userId: string): Observable< void > {
-    return this.fetchCall(userId);
+  protected override fetchFromServer(): Observable< void > {
+    return this.fetchCall();
   }
 }

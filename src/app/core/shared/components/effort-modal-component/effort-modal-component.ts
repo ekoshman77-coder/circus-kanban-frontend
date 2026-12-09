@@ -67,9 +67,9 @@ export class EffortModalComponent implements OnInit, OnDestroy {
   }
 
   onConfirm(): void {
-    this.confirm.emit({
-      devEffort: this.vm().popupEffortValue(),
-      reviewerEffort: this.vm().popupReviewerEffortValue()
-    });
+    // this.confirm.emit({
+    //   devEffort: this.vm().popupEffortValue(),
+    //   reviewerEffort: this.vm().popupReviewerEffortValue()
+    // });
   }
 }

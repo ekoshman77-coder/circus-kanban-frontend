@@ -1,7 +1,7 @@
 import { ISensitiveMatchInit } from '../../models/sensitive-match';
 
 export interface ISanitizationFeedbackItemDTO {
-  sensitiveMatchDto: ISensitiveMatchInit;
+  match: ISensitiveMatchInit;
   feedback: boolean;
 }
 

@@ -1,0 +1,255 @@
+<div class="work-log-overview-container">
+
+  <!-- 🏆 Team Hero-Header -->
+  <div class="overview-hero">
+    <div class="hero-text">
+      <span class="hero-eyebrow">🤝 TEAM-POWER & PROJEKTFORTSCHRITT</span>
+      <h1>Team-Leistung & Aufgaben-Logs</h1>
+      <p>Gemeinsam erreichte Meilensteine, offene Baustellen und der Einsatz eures gesamten Teams.</p>
+    </div>
+  </div>
+
+  <!-- 💎 3 Team-KPI-Karten -->
+  <div class="kpi-row">
+    <div class="kpi-card kpi-card--midnight">
+      <div class="kpi-top">
+        <span class="kpi-icon">⏱️</span>
+        <span class="kpi-label">Team-Zeit (gefiltert)</span>
+      </div>
+      <span class="kpi-value">{{ teamFilteredMinutes() | formatMinutes }}</span>
+      <span class="kpi-sub">über {{ filteredTeamLogs().length }} Einträge</span>
+    </div>
+
+    <div class="kpi-card kpi-card--emerald">
+      <div class="kpi-top">
+        <span class="kpi-icon">✅</span>
+        <span class="kpi-label">Erledigte Aufgaben</span>
+      </div>
+      <span class="kpi-value">{{ completedTasksCount() }} Todos</span>
+      <span class="kpi-sub">im gewählten Ausschnitt</span>
+    </div>
+
+    <div class="kpi-card kpi-card--gold">
+      <div class="kpi-top">
+        <span class="kpi-icon">👥</span>
+        <span class="kpi-label">Beteiligte Köpfe</span>
+      </div>
+      <span class="kpi-value">{{ activeContributorsCount() }}</span>
+      <span class="kpi-sub">aktive Teammitglieder</span>
+    </div>
+  </div>
+
+  <!-- 🎛️ Team-Filter-Deck -->
+  <div class="filter-toolbar">
+    <div class="filter-group">
+      <label for="team-scope">🏢 Projekt / Abteilung</label>
+      <select
+        id="team-scope"
+        class="filter-control"
+        [value]="selectedScope()"
+        (change)="selectedScope.set($any($event.target).value)"
+      >
+        <option value="ALL">Alle Projekte & Abteilungen</option>
+        @if (projectOptions().length > 0) {
+          <optgroup label="Projekte">
+            @for (proj of projectOptions(); track proj.id) {
+              <option [value]="'project:' + proj.id">📁 {{ proj.title }}</option>
+            }
+          </optgroup>
+        }
+        @if (departmentOptions().length > 0) {
+          <optgroup label="Abteilungen">
+            @for (dept of departmentOptions(); track dept.id) {
+              <option [value]="'dept:' + dept.id">🏛️ {{ dept.name }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="team-member">👤 Teammitglied</label>
+      <select
+        id="team-member"
+        class="filter-control"
+        [value]="selectedUserId()"
+        (change)="selectedUserId.set($any($event.target).value)"
+      >
+        <option value="ALL">Alle Mitglieder</option>
+        @for (m of memberOptions(); track m.id) {
+          <option [value]="m.id">{{ m.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="team-status">📌 Aufgaben-Status</label>
+      <select
+        id="team-status"
+        class="filter-control"
+        [value]="statusFilter()"
+        (change)="onStatusChange($any($event.target).value)"
+      >
+        <option value="ALL">Alle Aufgaben</option>
+        <option value="OPEN">🟡 Nur geöffnete</option>
+        <option value="DONE">🟢 Nur erledigte</option>
+      </select>
+    </div>
+
+    <div class="filter-group filter-group--date">
+      <label for="completed-from">📅 Erledigt ab</label>
+      <input
+        id="completed-from"
+        type="date"
+        class="filter-control"
+        [disabled]="statusFilter() === 'OPEN'"
+        [value]="completedFrom()"
+        (change)="completedFrom.set($any($event.target).value)"
+      />
+    </div>
+
+    <div class="filter-group filter-group--date">
+      <label for="completed-to">🏁 Erledigt bis</label>
+      <input
+        id="completed-to"
+        type="date"
+        class="filter-control"
+        [disabled]="statusFilter() === 'OPEN'"
+        [value]="completedTo()"
+        (change)="completedTo.set($any($event.target).value)"
+      />
+    </div>
+
+    @if (hasActiveFilters()) {
+      <div class="filter-actions">
+        <button type="button" class="btn-reset-filter" (click)="resetFilters()">
+          ↺ Zurücksetzen
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- 📜 Team-Erfolgs-Tabelle -->
+  <div class="logs-table-card">
+    @if (filteredTeamLogs().length === 0) {
+      <div class="empty-state">
+        <span>🔍</span>
+        <p>Keine Team-Einträge für diese Filterkombination gefunden.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'userName'" (click)="toggleSort('userName')">
+                  <span>Teammitglied</span>
+                  <span class="sort-arrow">{{ getSortIcon('userName') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'todoTitle'" (click)="toggleSort('todoTitle')">
+                  <span>Aufgabe & Status</span>
+                  <span class="sort-arrow">{{ getSortIcon('todoTitle') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'projectTitle'" (click)="toggleSort('projectTitle')">
+                  <span>Projekt / Milestone</span>
+                  <span class="sort-arrow">{{ getSortIcon('projectTitle') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'roleType'" (click)="toggleSort('roleType')">
+                  <span>Rolle</span>
+                  <span class="sort-arrow">{{ getSortIcon('roleType') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'timeSpentMinutes'" (click)="toggleSort('timeSpentMinutes')">
+                  <span>Zeit</span>
+                  <span class="sort-arrow">{{ getSortIcon('timeSpentMinutes') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'createdAt'" (click)="toggleSort('createdAt')">
+                  <span>Gebucht am</span>
+                  <span class="sort-arrow">{{ getSortIcon('createdAt') }}</span>
+                </button>
+              </th>
+              <th class="action-col" aria-label="Aktionen"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredTeamLogs(); track item.log.id) {
+              <tr class="log-row">
+                <td>
+                  <div class="member-cell">
+                    <span class="member-avatar" [style.background-color]="item.userColor">
+                      {{ item.userInitials }}
+                    </span>
+                    <span class="member-name">{{ item.userName }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="task-stack">
+                    <span class="task-title-text">{{ item.todoTitle }}</span>
+                    <div class="task-meta-row">
+                      @if (item.todoDone) {
+                        <span class="status-pill status-pill--done">✓ Erledigt</span>
+                        @if (item.todoCompletedAt) {
+                          <span class="completed-date">am {{ item.todoCompletedAt | date:'dd.MM.yyyy' }}</span>
+                        }
+                      } @else {
+                        <span class="status-pill status-pill--open">● Offen</span>
+                      }
+                    </div>
+                  </div>
+                </td>
+                <td>
+                  <span class="context-badge">
+                    {{ item.projectTitle }} · {{ item.milestoneTitle }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge-role">{{ item.log.roleType }}</span>
+                </td>
+                <td>
+                  <span class="log-time-badge">
+                    ⚡ {{ item.log.timeSpentMinutes | formatMinutes }}
+                  </span>
+                </td>
+                <td class="date-cell">
+                    <span class="date-badge">{{ item.log.createdAt | date:'dd.MM.yyyy, HH:mm' }}</span>
+                </td>
+
+                <td class="action-cell">
+                  <button type="button" class="btn-quick-log" (click)="openDrawerForLog(item)"
+                    [attr.title]="'Erneut Zeit buchen: ' + item.todoTitle + ' (' + item.log.roleType + ', ' + item.userName + ')'"
+                    aria-label="Erneut Zeit auf diesen Eintrag buchen">
+                    <app-stopwatch-icon
+                      [size]="22"
+                      >
+                    </app-stopwatch-icon>
+                  </button>
+                </td>
+
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+</div>
+
+<app-work-logs-drawer
+  [(isShown)]="isDrawerOpen"
+  (isShownChange)="onDrawerClosed($event)"
+  [todoId]="selectedTodoId()"
+  [role]="selectedRole()"
+  [projectId]="drawerProjectId()"
+  [userId]="drawerUserId()"
+>
+</app-work-logs-drawer>

@@ -1,0 +1,36 @@
+<div class="panel-box">
+    <div class="field-group">
+        <label for="std-pattern-value">
+            @switch (patternType()) {
+            @case ('EXACT') { Exaktes Wort / Kürzel }
+            @case ('KEYWORD_VALUE_AFTER') { Schlüsselwort (Wert danach) }
+            @case ('KEYWORD_VALUE_BEFORE') { Schlüsselwort (Wert davor) }
+            @default { Muster }
+            }
+        </label>
+        <input id="std-pattern-value" type="text" class="pattern-value-input" [ngModel]="value()"
+            (ngModelChange)="valueChange.emit($event)" [placeholder]="
+        patternType() === 'EXACT'
+          ? 'z. B. geheim oder IBAN'
+          : 'z. B. Passwort, Token oder PIN'
+      " />
+    </div>
+
+    <div class="field-group">
+        <div class="sample-card">
+            <div class="sample-card-banner">
+                <label for="std-sample-text" class="sample-card-hint">
+                    ✨ Beispieltext — Stelle markieren zum Übernehmen
+                </label>
+            </div>
+            <textarea #sampleArea id="std-sample-text" 
+                class="sample-card-textarea" rows="2"   
+                [ngModel]="sampleText()"
+                (ngModelChange)="onSampleTextChange($event)" 
+                (mouseup)="onTextareaSelect(sampleArea)"
+                (keyup)="onTextareaSelect(sampleArea)" 
+                placeholder="Beispieltext eingeben und markieren...">
+            </textarea>
+        </div>
+    </div>
+</div>

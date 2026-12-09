@@ -6,7 +6,7 @@ import { ConnectionService } from '../connection/connection-service';
 import { UserService } from '../user/user-service';
 import { signal } from '@angular/core';
 import { Todo } from '../../models/todo';
-import { of, Subject } from 'rxjs';
+import { firstValueFrom, of, Subject } from 'rxjs';
 import { getCoreTestProviders } from '@tests/helpers/test-providers';
 import { StreakRepository } from '../../repositories/streak-repository';
 
@@ -155,7 +155,7 @@ describe('TodoDataManagerService (TDD Offline-Sperren mit Vitest)', () => {
       localSignal.set('ONLINE');
       TestBed.flushEffects();
 
-      expect(localStreakRepoMock.syncAndGetStreakInfo).toHaveBeenCalledWith('user-123');
+      expect(localStreakRepoMock.syncAndGetStreakInfo).toHaveBeenCalledWith();
     });
 
     it('sollte Streak-Sync NICHT aufrufen, wenn ONLINE schaltet aber kein User angemeldet ist', () => {
@@ -168,10 +168,35 @@ describe('TodoDataManagerService (TDD Offline-Sperren mit Vitest)', () => {
     });
   });
 
-  // ==========================================
-  // DEINE BESTEHENDEN TESTS (ANGEPASST AN SIGNALS & WIEDER GRÜN)
-  // ==========================================
+describe('Fetch-Guard bei ausstehenden Queue-Items', () => {
+    it('sollte Server-Todos in allTodosPool schreiben, wenn keine Queue-Items offen sind', async () => {
+      const serverTodos = [
+        new Todo({ id: 'srv-1', task: 'Server Todo 1', userId: 'user-123' })
+      ];
+      mockTodoRepository.getRelevantTodos.mockReturnValue(of(serverTodos));
+      vi.spyOn((service as any).queueService, 'hasPendingItems').mockReturnValue(false);
 
+      await firstValueFrom(service.forceFetchFromServer());
+
+      expect(service.allTodosPool().map((t) => t.id)).toEqual(['srv-1']);
+    });
+
+    it('sollte Server-Todos verwerfen, wenn noch Items in der Queue stehen', async () => {
+      const lokalesTodo = new Todo({ id: 'local-1', task: 'Lokales Todo', userId: 'user-123' });
+      service.createTodo(lokalesTodo);
+
+      const serverTodos = [
+        new Todo({ id: 'srv-2', task: 'Server Todo 2', userId: 'user-123' })
+      ];
+      mockTodoRepository.getRelevantTodos.mockReturnValue(of(serverTodos));
+      vi.spyOn((service as any).queueService, 'hasPendingItems').mockReturnValue(true);
+
+      await firstValueFrom(service.forceFetchFromServer());
+
+      expect(service.allTodosPool().map((t) => t.id)).toEqual(['local-1']);
+    });
+  });
+  
   describe('createTodo', () => {
     it('sollte online ein Todo erstellen, die Server-ID mappen und das Signal bereitstellen', async () => {
       globalConnectionSignal.set('ONLINE');

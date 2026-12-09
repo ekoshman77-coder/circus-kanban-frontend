@@ -1,0 +1,195 @@
+<div class="work-log-overview-container">
+
+  <!-- 🏆 Hero-Header -->
+  <div class="overview-hero">
+    <div class="hero-text">
+      <span class="hero-eyebrow">📊 ROLLEN-KOMPASS & AUSWERTUNG</span>
+      <h1>Wo fließt eure Energie wirklich hin?</h1>
+      <p>Verdichtete Auswertung nach Rollen, Zeitanteilen und Schwerpunkten – für dich oder das ganze Team.</p>
+    </div>
+  </div>
+
+  <!-- 💎 3 KPI-Karten -->
+  <div class="kpi-row">
+    <div class="kpi-card kpi-card--midnight">
+      <div class="kpi-top">
+        <span class="kpi-icon">⏳</span>
+        <span class="kpi-label">Ausgewertete Zeit</span>
+      </div>
+      <span class="kpi-value">{{ totalMinutes() | formatMinutes }}</span>
+      <span class="kpi-sub">über {{ totalLogsCount() }} Einträge</span>
+    </div>
+
+    <div class="kpi-card kpi-card--emerald">
+      <div class="kpi-top">
+        <span class="kpi-icon">🎭</span>
+        <span class="kpi-label">Aktive Rollen</span>
+      </div>
+      <span class="kpi-value">{{ roleRows().length }}</span>
+      <span class="kpi-sub">verschiedene Rollen im Scope</span>
+    </div>
+
+    <div class="kpi-card kpi-card--gold">
+      <div class="kpi-top">
+        <span class="kpi-icon">👑</span>
+        <span class="kpi-label">Stärkste Rolle</span>
+      </div>
+      <span class="kpi-value">{{ topRole()?.roleType ?? '–' }}</span>
+      <span class="kpi-sub">
+        @if (topRole(); as best) {
+          {{ best.sharePercent }}% ({{ best.totalMinutes | formatMinutes }})
+        } @else {
+          Noch keine Daten
+        }
+      </span>
+    </div>
+  </div>
+
+  <!-- 🎛️ Filter-Deck -->
+  <div class="filter-toolbar">
+    <div class="filter-group">
+      <label for="analytics-scope">🧭 Blickwinkel</label>
+      <select
+        id="analytics-scope"
+        class="filter-control"
+        [value]="scope()"
+        (change)="onScopeChange($any($event.target).value)"
+      >
+        <option value="MINE">🙋 Nur meine Rollen</option>
+        <option value="TEAM">👥 Gesamtes Team</option>
+      </select>
+    </div>
+
+    @if (scope() === 'TEAM') {
+      <div class="filter-group">
+        <label for="analytics-user">👤 Teammitglied</label>
+        <select
+          id="analytics-user"
+          class="filter-control"
+          [value]="selectedUserId()"
+          (change)="selectedUserId.set($any($event.target).value)"
+        >
+          <option value="ALL">Alle Teammitglieder</option>
+          @for (m of teamMemberOptions(); track m.id) {
+            <option [value]="m.id">{{ m.name }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="filter-group">
+      <label for="analytics-time">📅 Zeitraum</label>
+      <select
+        id="analytics-time"
+        class="filter-control"
+        [value]="timeFilter()"
+        (change)="timeFilter.set($any($event.target).value)"
+      >
+        <option value="ALL">Gesamte Historie</option>
+        <option value="TODAY">Heute</option>
+        <option value="WEEK">Diese Woche</option>
+        <option value="MONTH">Dieser Monat</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="analytics-project">📁 Projekt</label>
+      <select
+        id="analytics-project"
+        class="filter-control"
+        [value]="selectedProjectId()"
+        (change)="selectedProjectId.set($any($event.target).value)"
+      >
+        <option value="ALL">Alle Projekte</option>
+        @for (proj of projectOptions(); track proj.id) {
+          <option [value]="proj.id">{{ proj.title }}</option>
+        }
+      </select>
+    </div>
+
+    @if (hasActiveFilters()) {
+      <div class="filter-actions">
+        <button type="button" class="btn-reset-filter" (click)="resetFilters()">
+          ↺ Zurücksetzen
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- 📈 Rollen-Auswertungstabelle -->
+  <div class="logs-table-card">
+    @if (roleRows().length === 0) {
+      <div class="empty-state">
+        <span>📉</span>
+        <p>Für diesen Filter gibt es noch keine Rollen-Daten zum Auswerten.</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'roleType'" (click)="toggleSort('roleType')">
+                  <span>Rolle</span>
+                  <span class="sort-arrow">{{ getSortIcon('roleType') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'sharePercent'" (click)="toggleSort('sharePercent')">
+                  <span>Zeitanteil</span>
+                  <span class="sort-arrow">{{ getSortIcon('sharePercent') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'totalMinutes'" (click)="toggleSort('totalMinutes')">
+                  <span>Gesamtzeit</span>
+                  <span class="sort-arrow">{{ getSortIcon('totalMinutes') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'logCount'" (click)="toggleSort('logCount')">
+                  <span>Logs / Aufgaben</span>
+                  <span class="sort-arrow">{{ getSortIcon('logCount') }}</span>
+                </button>
+              </th>
+              @if (scope() === 'TEAM') {
+                <th>Top-Beitrag</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of roleRows(); track row.roleType) {
+              <tr class="log-row">
+                <td>
+                  <span class="badge-role badge-role--lg">{{ row.roleType }}</span>
+                </td>
+                <td class="share-cell">
+                  <div class="share-wrap">
+                    <div class="share-bar-track">
+                      <div class="share-bar-fill" [style.width.%]="row.sharePercent"></div>
+                    </div>
+                    <span class="share-label">{{ row.sharePercent }}%</span>
+                  </div>
+                </td>
+                <td>
+                  <span class="log-time-badge">
+                    ⚡ {{ row.totalMinutes | formatMinutes }}
+                  </span>
+                </td>
+                <td class="meta-cell">
+                  <strong>{{ row.logCount }}</strong> Logs · <span>{{ row.todoCount }}</span> Aufgaben
+                </td>
+                @if (scope() === 'TEAM') {
+                  <td class="top-contributor-cell">
+                    {{ row.topUserName ?? '–' }}
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+</div>

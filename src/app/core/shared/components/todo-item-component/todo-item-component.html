@@ -15,7 +15,7 @@
 
       <div class="todo-metadata">
         <span class="todo-date">
-          📅 {{ item().dateText }} {{ item().timestamp | date:'dd.MM.yyyy HH:mm' }}
+          📅 {{ item().dateText }} {{ item().timestamp | date:'dd.MM.yyyy' }}
         </span>
 
         @if (item().category) {
@@ -31,8 +31,13 @@
         @if (!item().done) {
           <div class="points-container">
             @if (isOffline()) {
-              <span class="points-badge offline-text" title="Geplanten Aufwand ansehen (Offline gesperrt)">
+              <span class="points-badge offline-text" title="Geplanter Aufwand ansehen (Offline gesperrt)">
                 {{ item().effort }} P
+              </span>
+            } @else if (item().effort === 0) {
+              <!-- ☕ PAUSEN-TODO SPERRE: Fester Text, nicht klickbar, klar als Pause erkennbar -->
+              <span class="points-badge pause-badge-static" title="Pausen-Todo (0 Punkte - Änderung nur im Edit-Formular möglich)">
+                ☕ 0 P (Pause)
               </span>
             } @else {
               <select 
@@ -43,14 +48,16 @@
                 title="Geplanten Aufwand bearbeiten"
               >
                 @for (p of todoService.fibonacciSequence; track p) {
-                  <option [value]="p">
-                    {{ p === item().effort ? '✍️ ' : '' }}{{ p }} P
-                  </option>
+                  @if (p > 0) {
+                    <option [value]="p">
+                      {{ p === item().effort ? '✍️ ' : '' }}{{ p }} P
+                    </option>
+                  }
                 }
               </select>
             }
           </div>
-        } 
+        }
 
         @if (isTeamsPopupEnabled()) {
           @if (assignedUser(); as user) {
@@ -72,12 +79,6 @@
                 <span class="search-icon">🔍</span>
                 <span class="assignee-name review-free-text">Review frei</span>
               </div>
-
-              @if (lastDeveloperUser(); as dev) {
-                <span class="dev-info-text" [title]="'Entwickelt von: ' + dev.fullName">
-                  Dev: {{ dev.firstName }}
-                </span>
-              }
             </div>
           }
         }
@@ -94,6 +95,15 @@
                  (click)="item().canEdit && onCheckClick($event)">
           <span class="custom-circle"></span>
         </label>
+
+        <!-- ⏱️ NEU: Schnellzugriff für Arbeitszeit auf der Todo-Karte -->
+        @if (!item().done && item().todo.teamStatus !== 'DONE') {
+        <button class="btn-utility btn-action-worklog" 
+                title="Arbeitszeit erfassen"
+                (click)="openWorkLogModal()">
+          ⏱️
+        </button>
+        }    
 
         <button class="btn-utility btn-action-edit" 
                 [class.hidden-edit]="item().done" 
@@ -127,22 +137,16 @@
       </button>
 
       @for (user of assignableUsers(); track user.id) {
-        @let isLastDev = item().todo.teamStatus === 'REVIEW' && item().todo.lastDeveloperId === user.id;
-
         <button type="button" 
-                (click)="!isLastDev && onAssigneeSelected(user.id)" 
-                [disabled]="isLastDev"
+                (click)="onAssigneeSelected(user.id)"
                 class="btn-assignee-option"
-                [title]="isLastDev ? 'Entwickler dürfen ihr eigenes Ticket nicht reviewen!' : 'Als Reviewer zuweisen'">
+                title="Mitarbeiter zuweisen">
           <div class="assignee-option-left">
             <div [style.background-color]="user.getColorHash()" class="avatar-circle-small">
               {{ user.getInitials() }}
             </div>
             <span class="user-fullname">{{ user.fullName }}</span>
           </div>
-          @if (isLastDev) {
-            <span class="author-badge">🛠️ Autor</span>
-          }
         </button>
       }
 
@@ -152,15 +156,4 @@
     </div>
   }
 </div>
-}
-
-<!-- 🎯 Standalone Modal Aufruf -->
-@if (isPopupOpen()) {
-  <app-effort-modal-component 
-    [vm]="item()"
-    [origin]="checkLabelRef || elementRef"
-    (cancel)="cancelEffortPopup()"
-    (confirm)="onEffortConfirmed($event.devEffort, $event.reviewerEffort)"
-  >
-  </app-effort-modal-component>
 }

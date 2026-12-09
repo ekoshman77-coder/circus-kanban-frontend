@@ -163,13 +163,16 @@ public override executeQueueItem(item: QueueItem): Observable<any> {
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<Project[]> {
     return this.projectRepository.getAllProjects().pipe(
-      map((backendProjectsJson: IProjectJSON[]): void => {
-        const liveProjects = backendProjectsJson.map((json) => Project.fromJson(json));
-        this.stateProvider.applyActionPayload('SET_PROJECTS', { projects: liveProjects });
-      })
+      map((backendProjectsJson: IProjectJSON[]) =>
+        backendProjectsJson.map((json) => Project.fromJson(json))
+      )
     );
+  }
+
+  protected override writeFetchedData(projects: Project[]): void {
+    this.stateProvider.applyActionPayload('SET_PROJECTS', { projects });
   }
 
   public override checkAndReplaceIds(item: QueueItem, localId: string, serverId: string): void {
@@ -433,11 +436,11 @@ public trackMilestoneSelection(projectTitle: string, projectArea: string, milest
     this.queueService.enqueue(this.serviceName, 'TRACK_IGNORANCE', payload);
   }
 
-  public getDashboardStatistics(userId: string): Observable<ProjectDashboardStatsDTO> {
+  public getDashboardStatistics(): Observable<ProjectDashboardStatsDTO> {
     if (this.connectionService.isOffline()) {
       return throwError((): Error => new Error('OFFLINE_MODE'));
     }
-    return this.projectRepository.getDashboardStatistics(userId);
+    return this.projectRepository.getDashboardStatistics();
   }
 
   public override checkUnsavedData(): string | null {

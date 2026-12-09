@@ -33,7 +33,7 @@
   margin: 0;
 }
 
-/* ✨ Button für den Lern-Modus (Magisch & Animiert) */
+/* ✨ Button für den Lern-Modus (mit Pulsation im aktiven Zustand) */
 .btn-learning-toggle {
   background: #f1f5f9;
   color: #475569;
@@ -69,13 +69,59 @@
   100% { box-shadow: 0 0 0 0 rgba(99, 102, 241, 0); }
 }
 
+/* Eigenständiger Lern-Arbeitsbereich (Kühles Indigo/Violett) */
+.learning-workspace {
+  background: linear-gradient(180deg, #f8faff 0%, #eef4ff 100%);
+  border: 1.5px solid #a5b4fc;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 10px 24px rgba(79, 70, 229, 0.08);
+  animation: fadeInDown 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.learning-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  padding: 10px 14px;
+  border-radius: 12px;
+  border: 1px solid #dbeafe;
+}
+
+.learning-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: #3730a3;
+}
+
+.learning-text-box {
+  background: #ffffff;
+  border: 2px solid #a5b4fc;
+  border-radius: 14px;
+  padding: 18px 20px;
+  font-size: 15px;
+  line-height: 1.75;
+  color: #0f172a;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  min-height: 120px;
+  overflow-y: auto;
+  box-shadow: inset 0 2px 6px rgba(79, 70, 229, 0.05);
+}
+
 /* 💡 Das Pattern-Creator-Panel (Wenn Text markiert wurde) */
 .pattern-creator-box {
-  background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%);
   border: 2px solid #93c5fd;
-  border-radius: 16px;
-  padding: 30px 20px 20px 20px; /* 👈 Oben mehr Padding (30px statt 20px), damit das Badge Platz hat! */
-  margin-top: 10px;               /* 👈 Etwas Abstand nach oben */
+  border-radius: 14px;
+  padding: 18px 20px;
   box-shadow: 0 8px 24px rgba(59, 130, 246, 0.08);
   display: flex;
   flex-direction: column;
@@ -99,7 +145,7 @@
   margin: 0;
   font-size: 14px;
   color: #1e293b;
-  background: rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.85);
   padding: 8px 12px;
   border-radius: 8px;
   border: 1px dashed #bfdbfe;
@@ -144,19 +190,109 @@
   box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
 }
 
-/* Text-Viewer Container */
+/* 🔍 Eigenständiger Review-Bereich (Warmer Schiefer/Sand-Akzent als Gegenstück zum Lern-Modus) */
+.review-workspace {
+  background: linear-gradient(180deg, #fcfcfd 0%, #f8fafc 100%);
+  border: 1.5px solid #cbd5e1;
+  border-left: 5px solid #f59e0b;
+  border-radius: 18px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.04);
+  transition: all 0.2s ease;
+}
+
+.review-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  background: #ffffff;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.review-hint {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+/* Text-Viewer Container (Review-Modus) */
 .text-viewer-box {
-  background: #f8fafc;
-  border: 2px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 20px;
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 18px 20px;
   font-size: 15px;
-  line-height: 1.7;
+  line-height: 1.75;
   color: #1e293b;
   white-space: pre-wrap;
   word-break: break-word;
   min-height: 100px;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+  box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.02);
+}
+
+/* Wenn im Lern-Modus nur als Referenz sichtbar */
+.review-workspace.readonly-in-learning {
+  opacity: 0.92;
+  border-style: dashed;
+  border-left-style: solid;
+}
+
+.review-workspace.readonly-in-learning .text-sensitive {
+  cursor: default;
+}
+
+.review-workspace.readonly-in-learning .text-sensitive:hover {
+  transform: none;
+}
+
+/* Lockere Status-Legende */
+.review-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  font-size: 12px;
+  color: #475569;
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.legend-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 4px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.legend-dot.unknown {
+  background-color: #fef2f2;
+  border: 1.5px dashed #dc2626;
+}
+
+.legend-dot.approved {
+  background-color: #0f172a;
+  border: 1.5px solid #0f172a;
+}
+
+.legend-dot.unapproved {
+  background-color: #f0fdf4;
+  border: 1.5px solid #16a34a;
 }
 
 /* Text-Segmente Badges */
@@ -175,7 +311,6 @@
   margin: 0 2px;
 }
 
-/* Status 1: Offen / Rot-Orange */
 .text-sensitive.unknown {
   background-color: #fef2f2;
   color: #dc2626;
@@ -186,7 +321,6 @@
   transform: scale(1.03);
 }
 
-/* Status 2: Approved -> Geschwärzt! */
 .text-sensitive.approved {
   background-color: #0f172a;
   color: #0f172a;
@@ -196,10 +330,9 @@
 }
 .text-sensitive.approved:hover {
   background-color: #334155;
-  color: #cbd5e1; /* Beim Hover Vorschau des Inhalts im Zensurbalken */
+  color: #cbd5e1;
 }
 
-/* Status 3: Unapproved -> Grün (Entwarnt) */
 .text-sensitive.unapproved {
   background-color: #f0fdf4;
   color: #166534;
@@ -219,9 +352,8 @@
   border-top: 1px solid #f1f5f9;
 }
 
-/* 🚀 Der Haupt-Button unten: Das beruhigende "Jetzt sind wir sicher"-Gefühl */
 .btn-primary {
-  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%); /* Sattes, sicheres Admin-Blau */
+  background: linear-gradient(135deg, #1e40af 0%, #1d4ed8 100%);
   color: #ffffff;
   border: none;
   padding: 12px 24px;
@@ -239,7 +371,6 @@
   box-shadow: 0 6px 20px rgba(29, 78, 216, 0.4);
 }
 
-/* 🛑 Der Sekundär-Button (Abbrechen / Zurücklehnen) */
 .btn-secondary {
   background: #f8fafc;
   color: #475569;

@@ -6,6 +6,7 @@ import { SanitizationRepository } from '../../../repositories/sanitization-repos
 import { QueueHandlerName } from '../../../enums/queue-handler-name';
 import { QueueItem } from '../../../models/queue-items/queue-item';
 import { CreatePatternPayload, SanitizationQueueAction } from '../../../models/queue-items/sanitization-pattern-payload';
+import { generateLocalId } from '../../../shared/constants/id-const';
 
 @Injectable({
   providedIn: 'root'
@@ -47,20 +48,24 @@ export class SanitizationDataManager extends BaseQueueDataManager<EmptyStateProv
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<void> {
     return of(undefined);
   }
 
+  protected override writeFetchedData(_data: unknown): void {}
+
   // 📝 Queue-Methode mit dem typisierten Payload
   public queueCreatePattern(selectedText: string, patternType: string, reason: string): void {
+    const shortTitle = selectedText.length > 50 ? `${selectedText.slice(0, 50)}…` : selectedText;
+
     const payload: CreatePatternPayload = {
-      id: crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(), // Eindeutige ID für das Payload
+      id: generateLocalId(),
       selectedText,
       patternType,
       reason,
       displayInfo: {
         category: 'Sensible Daten',
-        title: `Muster anlegen: "${selectedText}"`
+        title: `Muster anlegen: "${shortTitle}"`
       }
     };
 

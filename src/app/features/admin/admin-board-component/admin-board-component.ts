@@ -6,8 +6,9 @@ import { NgClass } from '@angular/common';
 import { AdminIdeasTabComponent } from '../admin-ideas/admin-ideas-tab-component/admin-ideas-tab-component';
 import { AdminProjectBoardComponent } from '../projects/admin-project-board-component/admin-project-board-component';
 import { AdminTodoBoardComponent } from '../todos/admin-todo-board-component/admin-todo-board-component';
+import { AdminSensiblePatternComponent } from '../sensible-pattern/admin-sensible-pattern-component/admin-sensible-pattern-component';
 
-export type AdminBoardTabs = 'departments' | 'users' | 'permissions' | 'ideas' | 'projects' | 'todos';
+export type AdminBoardTabs = 'departments' | 'users' | 'permissions' | 'ideas' | 'projects' | 'todos' | 'patterns';
 @Component({
   selector: 'app-admin-board-component',
   imports: [NgClass, 
@@ -15,7 +16,8 @@ export type AdminBoardTabs = 'departments' | 'users' | 'permissions' | 'ideas' |
     AdminUsersComponent, PermissionsComponent, 
     AdminIdeasTabComponent, 
     AdminProjectBoardComponent, 
-    AdminTodoBoardComponent
+    AdminTodoBoardComponent,
+    AdminSensiblePatternComponent
   ],
   templateUrl: './admin-board-component.html',
   styleUrl: './admin-board-component.css',

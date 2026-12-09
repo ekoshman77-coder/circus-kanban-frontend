@@ -53,19 +53,19 @@ describe('BaseQueueDataManager (Abstrakte Basisklasse)', () => {
 
   describe('refreshDataIfStale', () => {
     it('sollte Daten laden, wenn der Cooldown abgelaufen ist', async () => {
-      const result = await firstValueFrom(manager.refreshDataIfStale('user-1'));
+      const result = await firstValueFrom(manager.refreshDataIfStale());
 
       expect(result).toBe(true);
-      expect(manager.fetchCall).toHaveBeenCalledWith('user-1');
+      expect(manager.fetchCall).toHaveBeenCalledWith();
     });
 
     it('sollte den Server-Call throtteln, wenn der Cooldown (30s) noch aktiv ist', async () => {
       // 1. Erster Aufruf
-      await firstValueFrom(manager.refreshDataIfStale('user-1'));
+      await firstValueFrom(manager.refreshDataIfStale());
       manager.fetchCall.mockClear();
 
       // 2. Zweiter Aufruf innerhalb des Cooldowns
-      const result = await firstValueFrom(manager.refreshDataIfStale('user-1'));
+      const result = await firstValueFrom(manager.refreshDataIfStale());
 
       expect(result).toBe(true);
       expect(manager.fetchCall).not.toHaveBeenCalled();
@@ -74,7 +74,7 @@ describe('BaseQueueDataManager (Abstrakte Basisklasse)', () => {
     it('🛡️ RACE CONDITION GUARD: Sollte Server-Antwort verwerfen, wenn noch ungelesene Queue-Items existieren', async () => {
       mockCentralQueueService.hasPendingItems.mockReturnValue(true);
 
-      await firstValueFrom(manager.refreshDataIfStale('user-1'));
+      await firstValueFrom(manager.refreshDataIfStale());
 
       expect(mockCentralQueueService.hasPendingItems).toHaveBeenCalled();
     });
