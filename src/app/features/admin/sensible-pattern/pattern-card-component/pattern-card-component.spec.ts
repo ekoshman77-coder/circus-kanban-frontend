@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { PatternCardComponent } from './pattern-card-component';
+import { SensitivePattern } from '../../../../core/models/sensitive-pattern';
 
 describe('PatternCardComponent', () => {
   let component: PatternCardComponent;
@@ -14,6 +15,15 @@ describe('PatternCardComponent', () => {
 
     fixture = TestBed.createComponent(PatternCardComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput(
+      'pattern',
+      new SensitivePattern({
+        id: 'pattern-1',
+        patternValue: 'geheim',
+        patternType: 'EXACT',
+        reason: 'Testgrund',
+      })
+    );
     await fixture.whenStable();
   });
 

@@ -14,6 +14,7 @@ describe('StandardPatternInputComponent', () => {
 
     fixture = TestBed.createComponent(StandardPatternInputComponent);
     component = fixture.componentInstance;
+    fixture.componentRef.setInput('patternType', 'EXACT');
     await fixture.whenStable();
   });
 

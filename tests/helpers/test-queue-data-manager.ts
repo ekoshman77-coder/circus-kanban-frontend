@@ -21,6 +21,13 @@ export class MockStateProvider extends StateProvider< any > {
 }
 
 export class TestQueueDataManager extends BaseQueueDataManager {
+  protected override fetchRawDataFromServer(): Observable<any> {
+    return of([]);
+  }
+  protected override writeFetchedData(data: any): void {
+  
+  }
+
   public mockProvider = new MockStateProvider();
 
   constructor() {
