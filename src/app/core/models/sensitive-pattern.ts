@@ -2,17 +2,18 @@ import { SensitivePatternDto } from "../repositories/dto/sensitive-pattern-dto";
 import { generateLocalId } from "../shared/constants/id-const";
 import { DomainModel } from "./domain-model";
 import { Identifiable } from "./identifable";
+import { SanitizationPatternType } from "./sanitization-pattern-type";
 
 export class SensitivePattern implements Identifiable, DomainModel<SensitivePattern> {
     id: string;
     patternValue: string;
-    patternType: string;
+    patternType: SanitizationPatternType;
     reason: string;
 
     constructor(init: {
         id?: string;
         patternValue: string;
-        patternType: string;
+        patternType: SanitizationPatternType;
         reason: string;
     }) {
         this.id = init.id ?? generateLocalId();

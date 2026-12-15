@@ -10,6 +10,7 @@ import { UniversalPredictorService } from '../../../../services/ai/universal-pre
 import { UserService } from '../../../../services/user/user-service';
 import { NotificationService } from '../../../../services/notification/notification-service';
 import { CreatePattern } from '../../../../models/create-pattern';
+import { TestSanitizationPatternResponseDto } from '../../../../repositories/dto/test-sanitization-pattern.dto';
 
 export interface TextSegment {
   text: string;
@@ -49,6 +50,10 @@ export class SensitiveTextEditorComponent {
   public patternReason = signal<string>('SENSITIVE_DATA');
   public availableReasons = signal<string[]>([]);
 
+  public isTestingPattern = signal<boolean>(false);
+  public patternTestError = signal<string | null>(null);
+  public patternTestResult = signal<TestSanitizationPatternResponseDto | null>(null);
+
   // Versionstrigger, um den Lern-Text sauber auf den unveränderten Ausgangstext zurückzusetzen
   public learningTextResetKey = signal<number>(0);
 
@@ -67,6 +72,30 @@ export class SensitiveTextEditorComponent {
         this.textMap.set([]);
       }
     });
+  }
+
+  public async testSelectedPattern(): Promise<void> {
+    const selected = this.selectedTextForPattern().trim();
+    const fullText = this.text();
+    if (!selected || !fullText) return;
+
+    this.isTestingPattern.set(true);
+    this.patternTestError.set(null);
+    this.patternTestResult.set(null);
+
+    try {
+      const result = await this.sanitizationService.testPattern(
+        fullText,
+        selected,
+        this.selectedPatternType()
+      );
+      this.patternTestResult.set(result);
+    } catch (err) {
+      console.error('Fehler beim Testen des Musters:', err);
+      this.patternTestError.set('Das Muster konnte gegen den Server nicht getestet werden.');
+    } finally {
+      this.isTestingPattern.set(false);
+    }
   }
 
   public parseTextWithMatches(): void {
@@ -186,6 +215,9 @@ export class SensitiveTextEditorComponent {
   public onTextMouseUp(): void {
     if (!this.isLearningModeActive()) return;
 
+    this.patternTestResult.set(null);
+    this.patternTestError.set(null);
+
     const selection = window.getSelection();
     if (!selection || selection.isCollapsed) return;
 
@@ -240,6 +272,8 @@ export class SensitiveTextEditorComponent {
 
   public onPatternTypeChange(newType: string): void {
     this.selectedPatternType.set(newType as any);
+    this.patternTestError.set(null);
+    this.patternTestResult.set(null);
   }
 
   public submitNewPattern(): void {

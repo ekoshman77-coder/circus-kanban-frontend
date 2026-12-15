@@ -177,7 +177,7 @@
             </div>
 
             <input id="rp-test" type="text" class="test-card-input" [ngModel]="testText()"
-                (ngModelChange)="testText.set($event)"
+                (ngModelChange)="onTestTextInput($event)"
                 placeholder="Testtext eingeben, um zu prüfen, was gefunden wird..." />
 
             <div class="test-card-preview">

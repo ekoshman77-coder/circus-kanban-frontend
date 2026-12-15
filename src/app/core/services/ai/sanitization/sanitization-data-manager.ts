@@ -1,5 +1,5 @@
 import { inject, Injectable } from '@angular/core';
-import { Observable, of, Subject, tap, throwError } from 'rxjs';
+import { firstValueFrom, Observable, of, Subject, tap, throwError } from 'rxjs';
 import { BaseQueueDataManager } from '../../central-queue/base-queue-data-manager';
 import { EmptyStateProvider } from '../../central-queue/state-providers/empty-state-provider';
 import { SanitizationRepository } from '../../../repositories/sanitization-repository';
@@ -7,6 +7,8 @@ import { QueueHandlerName } from '../../../enums/queue-handler-name';
 import { QueueItem } from '../../../models/queue-items/queue-item';
 import { CreatePatternPayload, SanitizationQueueAction } from '../../../models/queue-items/sanitization-pattern-payload';
 import { generateLocalId } from '../../../shared/constants/id-const';
+import { SanitizationPatternType } from '../../../models/sanitization-pattern-type';
+import { TestSanitizationPatternRequestDto, TestSanitizationPatternResponseDto } from '../../../repositories/dto/test-sanitization-pattern.dto';
 
 @Injectable({
   providedIn: 'root'
@@ -55,7 +57,7 @@ export class SanitizationDataManager extends BaseQueueDataManager<EmptyStateProv
   protected override writeFetchedData(_data: unknown): void {}
 
   // 📝 Queue-Methode mit dem typisierten Payload
-  public queueCreatePattern(selectedText: string, patternType: string, reason: string): void {
+  public queueCreatePattern(selectedText: string, patternType: SanitizationPatternType, reason: string): void {
     const shortTitle = selectedText.length > 50 ? `${selectedText.slice(0, 50)}…` : selectedText;
 
     const payload: CreatePatternPayload = {
@@ -70,6 +72,10 @@ export class SanitizationDataManager extends BaseQueueDataManager<EmptyStateProv
     };
 
     this.queueService.enqueue(this.serviceName, 'CREATE_PATTERN', payload);
+  }
+
+  public testPatternAgainstText( dto: TestSanitizationPatternRequestDto ): Promise<TestSanitizationPatternResponseDto> {
+      return firstValueFrom(this.sanitizationRepository.testPatternAgainstText(dto));
   }
 
   public override resetData(): void {}

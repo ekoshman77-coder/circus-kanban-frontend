@@ -16,6 +16,26 @@
         ✨ {{ isLearningModeActive() ? 'Lern-Modus beenden' : 'Neues Muster anlernen' }}
       </button>
     </div>
+    
+    @if (patternTestError(); as errMsg) {
+        <div class="test-result-error">{{ errMsg }}</div>
+      } @else if (patternTestResult(); as res) {
+        <div class="test-result-box">
+          <div class="test-result-meta">
+            @if (res.isValidPattern) {
+              <strong>{{ res.matchCount }} Treffer</strong>
+            } @else {
+              <span class="test-result-error">
+                {{ res.validationError || 'Muster im Backend ungültig.' }}
+              </span>
+            }
+          </div>
+          @if (res.isValidPattern && res.previewText !== undefined) {
+            <div class="test-result-preview">{{ res.previewText }}</div>
+          }
+        </div>
+      }
+
   </div>
 
   @if (isLearningModeActive()) {
@@ -56,6 +76,9 @@
           </app-universal-tag-input-component>
         </div>
 
+        <button type="button" class="btn-secondary" (click)="testSelectedPattern()" [disabled]="isTestingPattern()">
+          {{ isTestingPattern() ? 'Prüfe…' : 'Gegen Text prüfen 🔍' }}
+        </button>
         <button type="button" class="btn-primary" (click)="submitNewPattern()">
           Muster speichern & Rescan 🚀
         </button>

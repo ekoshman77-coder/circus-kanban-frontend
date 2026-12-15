@@ -1,4 +1,4 @@
-import { Component, computed, effect, output, signal } from '@angular/core';
+import { Component, computed, effect, OnInit, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
@@ -56,9 +56,10 @@ export interface RegexPainterState {
   templateUrl: './regex-painter-component.html',
   styleUrl: './regex-painter-component.css',
 })
-export class RegexPainterComponent {
+export class RegexPainterComponent implements OnInit {
   public stateChange = output<RegexPainterState>();
   public literalAdded = output<string>();
+  public testTextChange = output<string>();
 
   public readonly palette: BrickDefinition[] = [
     {
@@ -203,6 +204,15 @@ export class RegexPainterComponent {
         isValid: this.evaluation().isValid,
       });
     });
+  }
+
+  public ngOnInit(): void {
+    this.testTextChange.emit(this.testText());
+  }
+
+  public onTestTextInput(val: string): void {
+    this.testText.set(val);
+    this.testTextChange.emit(val);
   }
 
   public onDropFromPalette(event: CdkDragDrop<unknown>): void {

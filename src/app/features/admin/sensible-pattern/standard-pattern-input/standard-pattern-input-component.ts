@@ -28,6 +28,7 @@ export class StandardPatternInputComponent {
 
   public valueChange = output<string>();
   public textPickedFromSample = output<string>();
+  public sampleTextChange = output<string>();
 
   public sampleText = signal<string>(DEFAULT_SAMPLE_TEXTS.KEYWORD_VALUE_AFTER);
   private hasCustomSampleText = false;
@@ -36,7 +37,9 @@ export class StandardPatternInputComponent {
     effect(() => {
       const type = this.patternType();
       if (!this.hasCustomSampleText) {
-        this.sampleText.set(DEFAULT_SAMPLE_TEXTS[type]);
+        const next = DEFAULT_SAMPLE_TEXTS[type];
+        this.sampleText.set(next);
+        this.sampleTextChange.emit(next);
       }
     });
   }
@@ -44,11 +47,14 @@ export class StandardPatternInputComponent {
   public onSampleTextChange(nextText: string): void {
     this.hasCustomSampleText = true;
     this.sampleText.set(nextText);
+    this.sampleTextChange.emit(nextText);
   }
 
   public resetSampleText(): void {
     this.hasCustomSampleText = false;
-    this.sampleText.set(DEFAULT_SAMPLE_TEXTS[this.patternType()]);
+    const next = DEFAULT_SAMPLE_TEXTS[this.patternType()];
+    this.sampleText.set(next);
+    this.sampleTextChange.emit(next);
   }
 
   public onTextareaSelect(textarea: HTMLTextAreaElement): void {
