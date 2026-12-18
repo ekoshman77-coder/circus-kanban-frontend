@@ -9,6 +9,7 @@ import { StatisticOverviewComponent } from '../statistic-overview-component/stat
 import { TeamService } from '../../../core/services/team/team-service';
 import { Project } from '../../../core/models/project';
 import { ProjectService } from '../../../core/services/project/project-service';
+import { WorkLogService } from '../../../core/services/todo/worklog/work-log-service';
 
 export type StatMode = 'tasks' | 'points';
 export type StatTab = 'statistic-overview' | 'todo-overview' | 'performance' | 'workload';
@@ -31,7 +32,8 @@ export class StatisticBoardComponent {
   // Services
   protected todoService = inject(TodoService);
   private projectService = inject(ProjectService);
-  protected userService = inject(UserService); // Nutzen den UserService für User-ID
+  protected userService = inject(UserService);
+  private workLogService = inject(WorkLogService);
 
   // Die Steuer-Zustände für Buttons, Tabs & Ansichten
   public currentMode = signal<StatMode>('tasks');
@@ -75,25 +77,28 @@ export class StatisticBoardComponent {
   );
 
   // ⚡ PERFORMANCE: Berücksichtigt auch absolvierte Reviews im Personal View
-  public filteredCompletedTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) return [];
+public filteredCompletedTodos = computed(() => {
+  const currentUserId = this.userService.getCurrentUserId();
+  if (!currentUserId) return [];
 
-    if (this.activeView() === 'personal') {
-      return this.allTodos().filter(t => {
-        const isDone = t.done || t.teamStatus === 'DONE';
-        if (!isDone) return false;
+  const myLoggedTodoIds = new Set(
+    this.workLogService.allLogs()
+      .filter(log => log.userId === currentUserId)
+      .map(log => log.todoId)
+  );
 
-        const isMyPrivate = !t.milestoneId && t.userId === currentUserId;
-        const isMyDevWork = t.lastDeveloperId === currentUserId;
-        const isMyReviewWork = t.reviewerId === currentUserId;
+  if (this.activeView() === 'personal') {
+    return this.allTodos().filter(t => {
+      const isDone = t.done || t.teamStatus === 'DONE';
+      if (!isDone) return false;
 
-        return isMyPrivate || isMyDevWork || isMyReviewWork;
-      });
-    } else {
-      return this.allTodos().filter(t => (t.done || t.teamStatus === 'DONE') && !!t.milestoneId);
-    }
-  });
+      const isMyPrivate = !t.milestoneId && t.userId === currentUserId;
+      return isMyPrivate || myLoggedTodoIds.has(t.id);
+    });
+  } else {
+    return this.allTodos().filter(t => (t.done || t.teamStatus === 'DONE') && !!t.milestoneId);
+  }
+});
 
   // 3. Alle überfälligen Aufgaben
   protected overdueTodos = computed(() => {
@@ -102,53 +107,28 @@ export class StatisticBoardComponent {
     return this.allTodos().filter(t => !t.done && t.dueDate && new Date(t.dueDate) < todayStart);
   });
 
-  // 4. UNVERÄNDERT: Deine originale todayTodos-Berechnung
 // ⏳ HEUTE-AUSLASTUNG: Erweitert um "Heute im Review"
-  protected todayTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    const todayEnd = new Date();
-    todayEnd.setHours(23, 59, 59, 999);
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+protected todayTodos = computed(() => {
+  const currentUserId = this.userService.getCurrentUserId();
+  const todayEnd = new Date();
+  todayEnd.setHours(23, 59, 59, 999);
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
 
-    return this.allTodos().filter(t => {
-      if (!t.dueDate) return false;
-      const dueDate = new Date(t.dueDate);
+  return this.allTodos().filter(t => {
+    if (!t.dueDate) return false;
+    const dueDate = new Date(t.dueDate);
 
-      // Eigene offene Aufgaben oder Aufgaben, die bei mir im Review liegen
-      const isMyTaskDue = (t.assignedUserId === currentUserId || !t.milestoneId) && !t.done && dueDate <= todayEnd;
-      const isWaitingForMyReview = t.reviewerId === currentUserId && t.teamStatus === 'REVIEW';
-      const isDoneToday = (t.done || t.teamStatus === 'DONE') && dueDate >= todayStart && dueDate <= todayEnd;
+    const isMyTaskDue = (t.assignedUserId === currentUserId || !t.milestoneId) && !t.done && dueDate <= todayEnd;
+    const isDoneToday = (t.done || t.teamStatus === 'DONE') && dueDate >= todayStart && dueDate <= todayEnd;
 
-      return isMyTaskDue || isWaitingForMyReview || isDoneToday;
-    });
+    return isMyTaskDue || isDoneToday;
   });
+});
 
-  public inMyReviewTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) return [];
-    return this.allTodos().filter(t => 
-      t.reviewerId === currentUserId && !t.done && t.teamStatus === 'REVIEW'
-    );
-  });
-
-  // 🔎 2. Bei anderen im Review (Deine Tasks, die auf Review warten)
-  public inOtherReviewTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) return [];
-    return this.allTodos().filter(t => 
-      t.lastDeveloperId === currentUserId && !t.done && t.teamStatus === 'REVIEW'
-    );
-  });
-
-  // 🎉 3. Von dir erfolgreich freigegebene/geprüfte Reviews
-  public completedReviewedTodos = computed(() => {
-    const currentUserId = this.userService.getCurrentUserId();
-    if (!currentUserId) return [];
-    return this.allTodos().filter(t => 
-      t.reviewerId === currentUserId && (t.done || t.teamStatus === 'DONE')
-    );
-  });
+public inMyReviewTodos = computed(() => []);
+public inOtherReviewTodos = computed(() => []);
+public completedReviewedTodos = computed(() => []);
 
   // --- NAVIGATION ---
   protected setMode(mode: StatMode): void {

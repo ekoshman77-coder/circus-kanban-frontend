@@ -148,14 +148,15 @@ public updateSettings(changes: Partial<UserSettings>): void {
     return of(true);
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    return this.userRepository.getSettings(userId).pipe(
-      tap((dto: PlannerSettingsDto) => {
+  protected override fetchRawDataFromServer(): Observable<UserSettings> {
+    return this.userRepository.getSettings().pipe(
+      map((dto: PlannerSettingsDto) => {
         // Current state behalten für lokale Felder wie workingTimeLeft / energy
         const current = this.stateProvider.getState();
+        const userId = this.authContext.getCurrentUserId() ?? '';
 
         // DTO -> Domain Model Mapper
-        const settings = new UserSettings(
+        return new UserSettings(
           userId,
           dto.defaultWorkingHours,
           dto.primeTimeStartHour,
@@ -163,10 +164,11 @@ public updateSettings(changes: Partial<UserSettings>): void {
           current?.workingTimeLeft ?? dto.defaultWorkingHours,
           current?.userEnergy ?? 'MEDIUM'
         );
-
-        this.stateProvider.applyActionPayload('SET_SETTINGS', { settings });
-      }),
-      map(() => void 0)
+      })
     );
+  }
+
+  protected override writeFetchedData(settings: UserSettings): void {
+    this.stateProvider.applyActionPayload('SET_SETTINGS', { settings });
   }
 }

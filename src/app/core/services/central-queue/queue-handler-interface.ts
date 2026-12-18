@@ -20,7 +20,7 @@ export interface IQueueHandler {
   dependsOnId(item: QueueItem, targetIds: Set<string>): boolean;
 
   /** Erzwungenes Neuladen der Daten vom Server */
-  forceFetchFromServer(userId?: string): Observable<void>;
+  forceFetchFromServer(): Observable<void>;
 
   // 🎯 RECOVERY & SHADOW MODE WERKZEUGE
   /** Steuert den Schatten-Modus des StateProviders (true = an, false = aus) */
@@ -32,5 +32,5 @@ export interface IQueueHandler {
   /** Wendet eine Aktion im Shadow Mode erneut an (Forward Replay) */
   applyRollForward(item: QueueItem): void;
 
-  refreshDataIfStale(userId: string): Observable<boolean>
+  refreshDataIfStale(): Observable<boolean>
 }

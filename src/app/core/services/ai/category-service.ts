@@ -29,7 +29,7 @@ export class CategoryService {
   public async getAllCategories(userId: string, aktuelleTodos: Todo[]): Promise<string[]> {
     if (this.connectionService.status() === 'ONLINE') {
       try {
-        return await firstValueFrom(this.todoRepository.getServerCategories(userId));
+        return await firstValueFrom(this.todoRepository.getServerCategories());
       } catch (err) {
         // Fallback, falls der Server trotz Online-Status fehlschlägt
         return this.extractCategoriesFromTodos(aktuelleTodos);

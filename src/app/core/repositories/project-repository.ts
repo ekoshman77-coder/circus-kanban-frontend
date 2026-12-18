@@ -39,14 +39,14 @@ export class ProjectRepository {
     return this.http.delete<void>(`${projectApiUrl}/${id}`);
   }
 
-  // 🔄 BULK SYNC: Schickt alle lokalen Projekte zum Abgleich ans Backend
-  public syncLocalProjects(userId: string, localProjects: IProjectJSON[]): Observable<IProjectJSON[]> {
-    return this.http.post<IProjectJSON[]>(`${projectApiUrl}/sync`, { userId, projects: localProjects });
-  }
+  // // 🔄 BULK SYNC: Schickt alle lokalen Projekte zum Abgleich ans Backend
+  // public syncLocalProjects(userId: string, localProjects: IProjectJSON[]): Observable<IProjectJSON[]> {
+  //   return this.http.post<IProjectJSON[]>(`${projectApiUrl}/sync`, { userId, projects: localProjects });
+  // }
 
   // 🌟 DASHBOARD STATS
-  public getDashboardStatistics(userId: string): Observable<ProjectDashboardStatsDTO> {
-    return this.http.get<ProjectDashboardStatsDTO>(`${projectApiUrl}/statistics/${userId}`);
+  public getDashboardStatistics(): Observable<ProjectDashboardStatsDTO> {
+    return this.http.get<ProjectDashboardStatsDTO>(`${projectApiUrl}/statistics`);
   }
 
   /**

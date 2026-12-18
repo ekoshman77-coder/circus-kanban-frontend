@@ -22,9 +22,11 @@ import { TeamDataManager } from './core/services/team/team-data-manager';
 import { TodoDataManagerService } from './core/services/todo/todo-data-manager-service';
 import { DraftService } from './core/services/draft-chains/draft-service';
 import { DraftQueueDataManager } from './core/services/draft-chains/draft-data-manager';
-import { AdminProjectDataManagerService } from './core/services/admin/projects/admin-data-manager';
+import { AdminProjectDataManagerService } from './core/services/admin/projects/admin-project-data-manager';
 import { AdminTodoDataManagerService } from './core/services/admin/todos/admin-todo-data-manager';
 import { SanitizationDataManager } from './core/services/ai/sanitization/sanitization-data-manager';
+import { WorkLogDataManagerService } from './core/services/todo/worklog/work-log-data-manager';
+import { SensitivePatternDataManager } from './core/services/sensitive-pattern/sensitive-pattern-data.manager';
 
 const DATA_MANAGER_REGISTRY: Record<QueueHandlerName, Type<IQueueHandler>> = {
   // 1. Höchste Priorität: Hauptfunktionalitäten
@@ -37,6 +39,7 @@ const DATA_MANAGER_REGISTRY: Record<QueueHandlerName, Type<IQueueHandler>> = {
   [QueueHandlerName.PLANNER]: PlannerDataManagerService,
   [QueueHandlerName.FOCUS]: FocusDataManagerService,
   [QueueHandlerName.DRAFT]: DraftQueueDataManager,
+  [QueueHandlerName.WORK_LOG]: WorkLogDataManagerService,
   
   // 3. Nachgelagerte Stammdaten & Berechtigungen
   [QueueHandlerName.TEAM]: TeamDataManager,
@@ -45,7 +48,8 @@ const DATA_MANAGER_REGISTRY: Record<QueueHandlerName, Type<IQueueHandler>> = {
   [QueueHandlerName.ADMIN_TEAM]: AdminTeamManager,
   [QueueHandlerName.ADMIN_PROJECT]: AdminProjectDataManagerService,
   [QueueHandlerName.ADMIN_TODO]: AdminTodoDataManagerService,
-  [QueueHandlerName.SANITIZATION]: SanitizationDataManager
+  [QueueHandlerName.SANITIZATION]: SanitizationDataManager,
+  [QueueHandlerName.SENSITIVE_PATTERN]: SensitivePatternDataManager
 };
 
 export const appConfig: ApplicationConfig = {

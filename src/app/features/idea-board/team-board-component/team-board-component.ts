@@ -14,6 +14,10 @@ import { FilterService } from '../../../core/services/filter/filter-service';
 import { TodoQueryService } from '../../../core/services/todo/todo-query-service';
 import { TodoPlanningModalComponent } from '../../../core/shared/components/todo-planning-modal-component/todo-planning-modal-component';
 import { UserService } from '../../../core/services/user/user-service';
+import { WorkLogService } from '../../../core/services/todo/worklog/work-log-service';
+import { NotificationService } from '../../../core/services/notification/notification-service';
+import { ModalManagerService, ModalType } from '../../../core/services/modal-service/modal-manager-service';
+import { PlannerService } from '../../../core/services/ai/planner-service';
 
 /**
  * Definiert den Filterzustand für das Kanban-Board.
@@ -39,11 +43,11 @@ export type BoardFilterState = {
   selector: 'app-team-board',
   standalone: true,
   imports: [
-    CommonModule, 
-    FormsModule, 
-    TodoItemComponent, 
-    DragDropModule, 
-    MilestoneSelectorComponent, 
+    CommonModule,
+    FormsModule,
+    TodoItemComponent,
+    DragDropModule,
+    MilestoneSelectorComponent,
     TodoPlanningModalComponent
   ],
   templateUrl: './team-board-component.html',
@@ -58,17 +62,21 @@ export class TeamBoardComponent implements OnInit {
   private readonly filterService = inject(FilterService);
   private readonly todoQueryService = inject(TodoQueryService);
   private readonly userService = inject(UserService);
+  private readonly workLogService = inject(WorkLogService);
+  private readonly notificationService = inject(NotificationService);
+  private readonly modalManager = inject(ModalManagerService);
+  private readonly plannerService = inject(PlannerService);
 
   // --- UI-Steuerung (Signals) ---
   /** Signal zur Steuerung der Sichtbarkeit des Planungs-Modals */
   public readonly showPlanningModal = signal<boolean>(false);
-  
+
   /** Hält das Todo-Objekt, das gerade auf Punkte-Bestätigung wartet (z.B. beim Verschieben nach DONE) */
   public readonly todoWaitingForPopup = signal<Todo | null>(null);
-  
+
   /** Temporärer Schätzwert im Punkte-Popup */
   public readonly popupEffortValue = signal<number>(0);
-  
+
   /** Signal zur Steuerung des Punkteeingabe-Popups beim Erledigen einer Aufgabe */
   public readonly showEffortPopup = signal<boolean>(false);
 
@@ -77,12 +85,12 @@ export class TeamBoardComponent implements OnInit {
 
   // --- Permissions & Projekt-Mitglieder (Reaktiv) ---
   private readonly currentProjectId = signal<string>("");
-  
+
   /** Liefert die ID des aktuell gefilterten Meilensteins oder einen Leerstring */
   public readonly currentMilestioneId = computed(() => {
-    return (this.boardFilter().type === 'milestone') ? this.boardFilter().id : ""; 
+    return (this.boardFilter().type === 'milestone') ? this.boardFilter().id : "";
   });
-  
+
   public readonly currentProjectMembers = this.projectService.currentProjectMembersSignal;
 
   /** Extrahiert die zuweisbaren User aus den aktuellen Projekt-Mitgliedern */
@@ -109,7 +117,7 @@ export class TeamBoardComponent implements OnInit {
     });
 
     // Reaktiv das aktive Projekt synchronisieren, wenn sich der Filter ändert
-effect(() => {
+    effect(() => {
       const filter = this.boardFilter();
       let projectId = "";
 
@@ -155,9 +163,9 @@ effect(() => {
       matchingTodos = allTeamTodos.filter(t => t.milestoneId === filter.id);
     } else if (filter.type === 'project') {
       const projectTodos = this.todoQueryService.getTodosForProject(filter.id);
-      
+
       // Filtert zusätzlich nach dem globalen Suchbegriff des Nutzers
-      matchingTodos = projectTodos.filter(t => 
+      matchingTodos = projectTodos.filter(t =>
         this.filterWithQuery(this.filterService.searchTerm(), t)
       );
     }
@@ -214,107 +222,175 @@ effect(() => {
    * Handles drag-and-drop operations between the 5 Kanban columns.
    * Enforces transition and assignment business rules.
    */
-/**
- * 🔄 DIE ZENTRALE DRAG & DROP STEUERUNG
- * Koordiniert den Drag-Vorgang und delegiert die Workflows an spezialisierte Sub-Methoden.
- */
-public onTodoDropped(event: CdkDragDrop<any>): void {
-  if (event.previousContainer === event.container) {
-    return;
+  /**
+   * 🔄 DIE ZENTRALE DRAG & DROP STEUERUNG
+   * Koordiniert den Drag-Vorgang und delegiert die Workflows an spezialisierte Sub-Methoden.
+   */
+  public onTodoDropped(event: CdkDragDrop<any>): void {
+    if (event.previousContainer === event.container) {
+      return;
+    }
+
+    const movedViewModel = event.previousContainer.data[event.previousIndex] as TodoViewModel;
+    if (!movedViewModel) return;
+
+    // 1. Eine saubere Kopie erstellen, um Seiteneffekte zu vermeiden
+    const updatedTodo = movedViewModel.todo.cloneWith({});
+    const targetColumnId = event.container.id;
+
+    console.log("-----------------------------------------");
+    console.log("🏁 Drag & Drop gestartet für Task:", updatedTodo.task);
+
+    // 2. Workflow-Regeln per Switch-Statement auf die Sub-Methoden verteilen
+    switch (targetColumnId) {
+      case 'column-backlog-list':
+        this.handleBacklogWorkflow(updatedTodo);
+        break;
+
+      case 'column-open-list':
+        this.handleOpenWorkflow(updatedTodo);
+        break;
+
+      case 'column-progress-list':
+        this.handleInProgressWorkflow(updatedTodo);
+        break;
+
+      case 'column-review-list':
+        this.handleReviewWorkflow(updatedTodo);
+        break;
+
+      case 'column-done-list':
+        this.handleDoneWorkflow(movedViewModel.todo);
+        break;
+
+      default:
+        console.warn(`⚠️ Unbekannte Zielspalte: ${targetColumnId}`);
+    }
   }
 
-  const movedViewModel = event.previousContainer.data[event.previousIndex] as TodoViewModel;
-  if (!movedViewModel) return;
+  // ==========================================================================
+  // 🛠️ DIE SPEZIFISCHEN WORKFLOW-HELPER (Die "Gehirnzellen" des Boards)
+  // ==========================================================================
 
-  // 1. Eine saubere Kopie erstellen, um Seiteneffekte zu vermeiden
-  const updatedTodo = movedViewModel.todo.cloneWith({});
-  const targetColumnId = event.container.id;
+  private handleBacklogWorkflow(todo: Todo): void {
+    todo.teamStatus = 'BACKLOG';
+    todo.done = false;
+    todo.isStarted = false;
+    todo.assignedUserId = null;
 
-  console.log("-----------------------------------------");
-  console.log("🏁 Drag & Drop gestartet für Task:", updatedTodo.task);
-
-  // 2. Workflow-Regeln per Switch-Statement auf die Sub-Methoden verteilen
-  switch (targetColumnId) {
-    case 'column-backlog-list':
-      this.handleBacklogWorkflow(updatedTodo);
-      break;
-
-    case 'column-open-list':
-      this.handleOpenWorkflow(updatedTodo);
-      break;
-
-    case 'column-progress-list':
-      this.handleInProgressWorkflow(updatedTodo);
-      break;
-
-    case 'column-review-list':
-      this.handleReviewWorkflow(updatedTodo);
-      break;
-
-    case 'column-done-list':
-      this.handleDoneWorkflow(movedViewModel);
-      break;
-
-    default:
-      console.warn(`⚠️ Unbekannte Zielspalte: ${targetColumnId}`);
+    this.todoService.updateTodo(todo, true);
   }
-}
 
-// ==========================================================================
-// 🛠️ DIE SPEZIFISCHEN WORKFLOW-HELPER (Die "Gehirnzellen" des Boards)
-// ==========================================================================
+  private handleOpenWorkflow(todo: Todo): void {
+    todo.teamStatus = 'OPEN';
+    todo.done = false;
+    todo.isStarted = false;
+    todo.assignedUserId = null;
 
-private handleBacklogWorkflow(todo: Todo): void {
-  todo.teamStatus = 'BACKLOG';
-  todo.done = false;
-  todo.isStarted = false;
-  todo.lastDeveloperId = null;
-  todo.assignedUserId = null; // 🧼 User radikal entfernen
+    this.todoService.updateTodo(todo, true);
+  }
 
-  this.todoService.updateTodo(todo, true);
-}
+  private handleInProgressWorkflow(todo: Todo): void {
+    const currentUserId = this.userService.getCurrentUserId() ?? null;
+    const logsForTodo = this.workLogService.getLogsForTodo(todo.id)();
+    const lastLogUserId = logsForTodo[0]?.userId ?? null;
 
-private handleOpenWorkflow(todo: Todo): void {
-  todo.teamStatus = 'OPEN';
-  todo.done = false;
-  todo.isStarted = false;
-  todo.lastDeveloperId = null;
-  todo.assignedUserId = null; // 🧼 Auch in Open leeren wir alles für ein freies Ticket
+    todo.teamStatus = 'IN_PROGRESS';
+    todo.done = false;
+    todo.isStarted = true;
 
-  this.todoService.updateTodo(todo, true);
-}
+    if (currentUserId && lastLogUserId !== currentUserId) {
+      todo.assignedUserId = currentUserId;
+    } else if (!todo.assignedUserId) {
+      todo.assignedUserId = currentUserId;
+    }
 
-private handleInProgressWorkflow(todo: Todo): void {
-  const currentUserId = this.userService.getCurrentUserId() ?? null;
-  
-  todo.teamStatus = 'IN_PROGRESS';
-  todo.done = false;
-  todo.isStarted = true;
+    this.todoService.updateTodo(todo, true);
+  }
 
-  // Wenn das Ticket aus dem Review zurückkommt, kriegt es der vorherige Dev, sonst der aktuelle User
-  const chosenUserId = todo.lastDeveloperId ?? currentUserId;
-  todo.assignedUserId = chosenUserId;
+  private handleReviewWorkflow(todo: Todo): void {
+    todo.teamStatus = 'REVIEW';
+    todo.done = false;
+    todo.assignedUserId = null;
 
-  this.todoService.updateTodo(todo, true);
-}
+    this.todoService.updateTodo(todo, true);
+  }
 
-private handleReviewWorkflow(todo: Todo): void {
-  todo.teamStatus = 'REVIEW';
-  todo.done = false;
+  private handleDoneWorkflow(todo: Todo): void {
+    const logsForTodo = this.workLogService.getLogsForTodo(todo.id)();
 
-  // Entwickler im Gedächtnis sichern (der bisherige Bearbeiter)
-  todo.lastDeveloperId = todo.assignedUserId ?? null;
-  todo.assignedUserId = null; // 🧼 Zuweisung aufheben, damit andere reviewen können
+    // Fall 1: Noch gar keine Logs -> Zuerst WorkLog-Modal öffnen, erst danach schließen
+    if (logsForTodo.length === 0) {
+      this.modalManager.open(
+        ModalType.WORK_LOG,
+        { todoId: todo.id, todoTitle: todo.task },
+        (saved: boolean) => {
+          if (saved) {
+            this.finalizeTodoDone(todo);
+          }
+        }
+      );
+      return;
+    }
 
-  this.todoService.updateTodo(todo, true);
-}
+    // Fall 2: Logs vorhanden -> Erinnern & Wahl lassen, bevor das Todo geschlossen wird
+    this.notificationService.showActionNotification(
+      `Für "${todo.task}" sind bereits Zeiten erfasst. Hast du alles gebucht, bevor wir das Todo schließen?`,
+      [
+        {
+          label: '⏱️ Noch Zeit buchen',
+          value: 'BOOK_MORE',
+          variant: 'secondary',
+          onClick: () => {
+            this.modalManager.open(
+              ModalType.WORK_LOG,
+              { todoId: todo.id, todoTitle: todo.task },
+              () => this.finalizeTodoDone(todo)
+            );
+          }
+        },
+        {
+          label: '✅ Alles gebucht, abschließen',
+          value: 'CLOSE_NOW',
+          variant: 'primary',
+          onClick: () => this.finalizeTodoDone(todo)
+        }
+      ]
+    );
+  }
 
-private handleDoneWorkflow(movedViewModel: TodoViewModel): void {
-  console.log("🟢 Karte geht Richtung DONE. Triggere Done-Workflow im ViewModel.");
-  
-  // 🎯 Saubere Delegation an das ViewModel der Karte:
-  movedViewModel.triggerDoneWorkflow();
-}
+  private finalizeTodoDone(todo: Todo): void {
+    todo.teamStatus = 'DONE';
+    todo.done = true;
+    todo.completedAt = Date.now();
+    todo.assignedUserId = null;
+
+    this.todoService.updateTodo(todo, true);
+
+    this.notificationService.showActionNotification(
+      `Starke Leistung! "${todo.task}" ist geschafft. Wie möchtest du weitermachen?`,
+      [
+        {
+          label: '☕ Pause',
+          value: 'BREAK',
+          variant: 'secondary',
+          onClick: () => this.plannerService.openPlannerModal('BREAK')
+        },
+        {
+          label: '🍃 Was Kleines',
+          value: 'LIGHT',
+          variant: 'primary',
+          onClick: () => this.plannerService.openPlannerModal('LIGHT')
+        },
+        {
+          label: '🚀 Nächster Brocken',
+          value: 'HEAVY',
+          variant: 'accent',
+          onClick: () => this.plannerService.openPlannerModal('HEAVY')
+        }
+      ]
+    );
+  }
 
   /** Bestätigt den tatsächlichen Aufwand im Abschluss-Popup */
   public confirmEffortFromBoard(): void {

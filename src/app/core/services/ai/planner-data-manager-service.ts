@@ -3,11 +3,12 @@ import { Observable, of, throwError } from 'rxjs';
 import { BaseQueueDataManager } from '../central-queue/base-queue-data-manager';
 import { QueueItem } from '../../models/queue-items/queue-item';
 import { EmptyStateProvider } from '../central-queue/state-providers/empty-state-provider';
-import { AiRepository, RejectedTodoFeedback } from '../../repositories/ai-repository';
-import { PlannerFeedbackPayload, SnoozePayload } from '../../models/queue-items/planner-queue-payload';
+import { PlannerFeedbackPayload, PlannerQueueAction, RetrainPlannerPayload, SnoozePayload } from '../../models/queue-items/planner-queue-payload';
 import { QueueHandlerName } from '../../enums/queue-handler-name';
-
-export type PlannerQueueAction = 'SEND_FEEDBACK' | 'SNOOZE_TODO';
+import { AiRepository } from '../../repositories/ai-repository';
+import { AcceptAction, AcceptReason, RejectAction, RejectReason } from '../../models/recommendation-actions';
+import { FeedbackDecision, PlannerFeedbackDto } from '../../repositories/dto/planner-feedback-dto';
+import { generateLocalId } from '../../shared/constants/id-const';
 
 @Injectable({
   providedIn: 'root'
@@ -33,17 +34,13 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
     switch (action) {
       case 'SEND_FEEDBACK': {
         const payload = item.payload as PlannerFeedbackPayload;
-        return this.aiRepository.sendPlannerFeedback({
-          id: '',
-          userId: payload.userId,
+        const dto: PlannerFeedbackDto = {
           roundId: payload.roundId,
-          acceptedTodoId: payload.acceptedTodoId,
-          rejectedTodos: payload.rejectedTodos,
-          displayInfo: {
-            category: 'KI-Planer',
-            title: 'Feedback zur Aufgabenplanung'
-          }
-        });
+          todoId: payload.todoId,
+          decision: payload.decision,
+          reason: payload.reason ?? null
+        };
+        return this.aiRepository.sendPlannerFeedback(dto);
       }
 
       case 'SNOOZE_TODO': {
@@ -57,6 +54,11 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
         return of(null);
       }
 
+      case 'RETRAIN_AI': {
+        // Ruft den POST-Endpunkt /api/ai/planner/train über das Repository auf
+        return this.aiRepository.retrainAi();
+      }
+
       default:
         return throwError((): Error => new Error(`[PlannerDataManager] Unbekannte Action: ${item.action}`));
     }
@@ -66,60 +68,86 @@ export class PlannerDataManagerService extends BaseQueueDataManager<EmptyStatePr
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<void> {
     return of(undefined);
   }
+
+  protected override writeFetchedData(_data: unknown): void {}
 
   // ==========================================
   // 📝 QUEUE AKTIONEN SCHIEBEN
   // ==========================================
 
+  /**
+   * 🎯 Schiebt ein explizites Runden-Feedback in die Queue (RoundId kommt direkt aus der UI-Aktion)
+   */
+  /**
+     * 🎯 Schiebt ein Runden-Feedback basierend auf unseren sauberen Actions in die Queue
+     */
   public queueFeedback(
-    userId: string,
     roundId: string,
-    acceptedTodoId: string | null,
-    rejectedTodos: RejectedTodoFeedback[]
+    todoId: string,
+    decision: FeedbackDecision,
+    reason?: AcceptReason | RejectReason | null
   ): void {
     const payload: PlannerFeedbackPayload = {
-      id: roundId,
-      userId,
+      id: generateLocalId(),
       roundId,
-      acceptedTodoId,
-      rejectedTodos,
+      todoId,
+      decision,
+      reason: reason ?? null,
       displayInfo: {
         category: 'KI-Planer',
-        title: 'Feedback zur Aufgabenplanung'
+        title: decision === 'ACCEPT' ? 'Aufgabe angenommen' : 'Aufgabe abgelehnt'
       }
     };
 
     this.queueService.enqueue(this.serviceName, 'SEND_FEEDBACK', payload);
   }
 
-public queueSnooze(
-  todoId: string, 
-  durationInMin: number, 
-  todoTitle?: string // 💡 Optionaler Titel aus der UI
-): void {
-  const payload: SnoozePayload = {
-    id: todoId,
-    durationInMin,
-    displayInfo: {
-      category: 'Aufgabe verschieben',
-      title: todoTitle 
-        ? `"${todoTitle}" (${durationInMin} Min.)` 
-        : `Aufgabe für ${durationInMin} Min. pausieren`
-    }
-  };
+  /**
+   * 💤 Schiebt ein Snooze-Event unabhängig von Runden-IDs in die Queue
+   */
+  public queueSnooze(
+    todoId: string,
+    durationInMin: number,
+    todoTitle?: string
+  ): void {
+    const payload: SnoozePayload = {
+      id: todoId,
+      durationInMin,
+      displayInfo: {
+        category: 'Aufgabe verschieben',
+        title: todoTitle
+          ? `"${todoTitle}" (${durationInMin} Min.)`
+          : `Aufgabe für ${durationInMin} Min. pausieren`
+      }
+    };
 
-  this.queueService.enqueue(this.serviceName, 'SNOOZE_TODO', payload);
-}
+    this.queueService.enqueue(this.serviceName, 'SNOOZE_TODO', payload);
+  }
+
+  /**
+   * 🎓 Schiebt das Retraining des globalen neuronalen Netzes in die Queue
+   */
+  public queueRetrainAi(): void {
+    const payload: RetrainPlannerPayload = {
+      id: 'retrain-global-' + Date.now(),
+      displayInfo: {
+        category: 'KI-Planer',
+        title: 'KI-Weiterbildung'
+      }
+    };
+
+    this.queueService.enqueue(this.serviceName, 'RETRAIN_AI', payload);
+  }
 
   // ==========================================
   // 🧹 BASE DATA MANAGER OVERRIDES
   // ==========================================
 
   public override resetData(): void {
-    // Kein lokaler Cache zu bereinigen
+    // Kein lokaler State zu bereinigen
   }
 
   public override checkUnsavedData(): string | null {

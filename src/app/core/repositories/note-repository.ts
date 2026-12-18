@@ -13,10 +13,8 @@ export class NoteRepository {
   private http = inject(HttpClient);
 
   // 🔍 GET /api/notes?userId=... (Jetzt mit Klassen-Mapping!)
-  getNotesByUserId(userId: string): Observable<Note[]> {
-    let params = new HttpParams();
-    params = new HttpParams().set('userId', userId);
-    return this.http.get<INoteJson[]>(noteApiUrl, { params }).pipe(
+  getNotesByUserId(): Observable<Note[]> {
+    return this.http.get<INoteJson[]>(noteApiUrl).pipe(
       tap(j => console.log("NOTESREPOSTORY: noten von server", j)),
       map(jsonArray => (jsonArray || []).map(json => this.mapToNoteClass(json)))
     );

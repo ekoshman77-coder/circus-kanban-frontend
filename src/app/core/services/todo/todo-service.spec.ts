@@ -9,6 +9,8 @@ import { TodoQueryService } from './todo-query-service';
 import { NotificationService } from '../notification/notification-service';
 import { Todo } from '../../models/todo';
 import { of } from 'rxjs';
+import { createMockWorkLogService } from '@tests/helpers/work-log-sevice-factory';
+import { WorkLogService } from './worklog/work-log-service';
 
 describe('TodoService - Board Filter Tests (Vitest)', () => {
     let service: TodoService;
@@ -23,6 +25,7 @@ describe('TodoService - Board Filter Tests (Vitest)', () => {
     let repositoryMock: any;
     let queryServiceMock: any;
     let notificationMock: any;
+    let workLogServiceMock: any;
 
     beforeEach(() => {
         // Vor jedem Test Mocks & Signals sauber auf Startzustand setzen
@@ -44,6 +47,7 @@ describe('TodoService - Board Filter Tests (Vitest)', () => {
         repositoryMock = { getAiCategorySuggestion: vi.fn(), getServerCategories: vi.fn() };
         queryServiceMock = { hasPermissionForMilestone: vi.fn().mockReturnValue(true) };
         notificationMock = { showNotification: vi.fn() };
+        workLogServiceMock = createMockWorkLogService();
 
         TestBed.configureTestingModule({
             providers: [
@@ -53,7 +57,8 @@ describe('TodoService - Board Filter Tests (Vitest)', () => {
                 { provide: LoggerService, useValue: loggerMock },
                 { provide: TodoRepository, useValue: repositoryMock },
                 { provide: TodoQueryService, useValue: queryServiceMock },
-                { provide: NotificationService, useValue: notificationMock }
+                { provide: NotificationService, useValue: notificationMock },
+                { provide: WorkLogService, useValue: workLogServiceMock }
             ]
         });
 

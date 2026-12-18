@@ -42,7 +42,7 @@ export class FocusDataManagerService extends BaseQueueDataManager<EmptyStateProv
         const payload = item.payload as FocusPomodoroPayload;
         const { userId, todoId } = payload;
 
-        return this.gamificationRepository.sendPomodoroSession(userId, { todoId, count: 1 });
+        return this.gamificationRepository.sendPomodoroSession({ todoId, count: 1 });
       }
       default:
         return throwError((): Error => new Error(`[FocusDataManager] Unbekannte Action: ${item.action}`));
@@ -92,9 +92,11 @@ export class FocusDataManagerService extends BaseQueueDataManager<EmptyStateProv
   // 🔄 REHYDRATION PATTERN
   // ==========================================
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<void> {
     return of(undefined);
   }
+
+  protected override writeFetchedData(_data: unknown): void {}
 
   // ==========================================
   // 📝 PUBLIC API METHODEN (Für FocusService / Queue)

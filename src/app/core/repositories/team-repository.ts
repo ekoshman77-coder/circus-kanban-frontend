@@ -82,12 +82,10 @@ export class TeamRepository {
   }
 
   /** 🌍 Holt alle registrierten Benutzer weltweit verpackt als ProjectMember (Standard-Rolle NONE) */
-  public getAllDepartmentUsers$(userId: string): Observable<ProjectMember[]> {
-    console.log('📡 [TeamRepo] GET getAllGlobalUsers$ für User:', userId);
+  public getAllDepartmentUsers$(): Observable<ProjectMember[]> {
+    console.log('📡 [TeamRepo] GET getAllGlobalUsers$ für User');
 
-    const params = new HttpParams().set('userId', userId);
-
-    return this.http.get<any[]>(teamApiUrl, { params }).pipe(
+    return this.http.get<any[]>(teamApiUrl).pipe(
       map(jsonArray => jsonArray.map(json => {
         return new ProjectMember(
           UserModel.fromJson(json.user || json),

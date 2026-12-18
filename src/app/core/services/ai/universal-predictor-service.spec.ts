@@ -8,19 +8,16 @@ import { signal } from '@angular/core';
 
 describe('UniversalPredictorService', () => {
   let service: UniversalPredictorService;
-  
-  // Mocks
+
   let mockAiRepository: any;
   let mockConnectionService: any;
   let connectionStatusSignal: any;
-  
-  // Ein lokaler Speicher-Ersatz für den Testlauf
+
   let store: Record<string, string> = {};
 
   beforeEach(() => {
     store = {};
 
-    // Wir mocken localStorage sicherheitshalber komplett, damit der Test in JEDER Umgebung (Node/Browser) fehlerfrei läuft
     vi.stubGlobal('localStorage', {
       getItem: (key: string) => store[key] || null,
       setItem: (key: string, value: string) => { store[key] = value; },
@@ -58,29 +55,27 @@ describe('UniversalPredictorService', () => {
 
   describe('predict (Kategorie-Vorhersage)', () => {
     it('sollte sofort einen leeren String liefern, wenn der Text zu kurz ist', async () => {
-      const result = await service.predict('ab', 'u1', 'todo');
+      const result = await service.predict('a', 'u1', 'todo');
       expect(result).toBe('');
     });
 
     it('sollte im ONLINE-Modus die Vorhersage vom Server holen', async () => {
       connectionStatusSignal.set('ONLINE');
       const result = await service.predict('Datenbank aufsetzen', 'u1', 'todo');
-      
+
       expect(result).toBe('Arbeit');
-      expect(mockAiRepository.getServerPrediction).toHaveBeenCalledWith('Datenbank aufsetzen', 'todo');
+      expect(mockAiRepository.getServerPrediction).toHaveBeenCalledWith('Datenbank aufsetzen', 'todo', undefined);
     });
 
     it('sollte im OFFLINE-Modus die Vorhersage heuristisch aus dem LocalStorage berechnen', async () => {
       connectionStatusSignal.set('OFFLINE');
 
-      // Wir simulieren gelagerte Todos im LocalStorage-Mock
       const localTodos = [
         { title: 'Kuchen backen', description: 'Rezept suchen', category: 'Küche' },
         { title: 'Projekt planen', description: 'Meilensteine definieren', category: 'Arbeit' }
       ];
       localStorage.setItem('local_todos_u1', JSON.stringify(localTodos));
 
-      // "backen" matcht das erste Todo -> Kategorie "Küche"
       const result = await service.predict('Zutaten fürs backen kaufen', 'u1', 'todo');
       expect(result).toBe('Küche');
       expect(mockAiRepository.getServerPrediction).not.toHaveBeenCalled();
@@ -104,7 +99,7 @@ describe('UniversalPredictorService', () => {
     it('sollte im ONLINE-Modus den Aufwand schätzen', async () => {
       connectionStatusSignal.set('ONLINE');
       const result = await service.predictEffort('Unit Tests schreiben');
-      
+
       expect(result).toBe(4);
       expect(mockAiRepository.getServerEffortPrediction).toHaveBeenCalledWith({
         text: 'Unit Tests schreiben',
@@ -123,7 +118,7 @@ describe('UniversalPredictorService', () => {
     it('sollte im ONLINE-Modus Kategorien vom Server holen', async () => {
       connectionStatusSignal.set('ONLINE');
       const result = await service.getAvailableCategories('u1', 'todo', ['Allgemein']);
-      
+
       expect(result).toEqual(['Sport', 'Freizeit']);
     });
 
@@ -133,7 +128,7 @@ describe('UniversalPredictorService', () => {
       const localTodos = [
         { category: 'Haushalt' },
         { category: 'Arbeit' },
-        { category: 'Haushalt' } // Duplikat
+        { category: 'Haushalt' }
       ];
       localStorage.setItem('local_todos_u1', JSON.stringify(localTodos));
 
@@ -144,7 +139,7 @@ describe('UniversalPredictorService', () => {
     it('sollte die Fallback-Kategorien nutzen, wenn der LocalStorage leer ist', async () => {
       connectionStatusSignal.set('OFFLINE');
       const fallbacks = ['Standard_A', 'Standard_B'];
-      
+
       const result = await service.getAvailableCategories('u1', 'todo', fallbacks);
       expect(result).toEqual(fallbacks);
     });

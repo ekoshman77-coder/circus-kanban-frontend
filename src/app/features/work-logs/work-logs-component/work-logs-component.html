@@ -1,0 +1,183 @@
+<div class="work-log-overview-container">
+
+  <!-- 🏆 Hero-Header mit Stolz-Faktor -->
+  <div class="overview-hero">
+    <div class="hero-text">
+      <span class="hero-eyebrow">✨ DEIN LEISTUNGS-LOGBUCH</span>
+      <h1>Deine geleistete Arbeit im Überblick</h1>
+      <p>Jede Session, jedes Ticket und jede investierte Minute – deine Bilanz kann sich sehen lassen.</p>
+    </div>
+  </div>
+
+  <!-- 💎 3 Belohnungs-KPI-Karten -->
+  <div class="kpi-row">
+    <div class="kpi-card kpi-card--midnight">
+      <div class="kpi-top">
+        <span class="kpi-icon">⏱️</span>
+        <span class="kpi-label">Investierte Fokus-Zeit</span>
+      </div>
+      <span class="kpi-value">{{ myFilteredMinutes() | formatMinutes }}</span>
+      <span class="kpi-sub">im gewählten Zeitraum</span>
+    </div>
+
+    <div class="kpi-card kpi-card--emerald">
+      <div class="kpi-top">
+        <span class="kpi-icon">🚀</span>
+        <span class="kpi-label">Abgeschlossene Sessions</span>
+      </div>
+      <span class="kpi-value">{{ filteredMyLogs().length }} Logs</span>
+      <span class="kpi-sub">über {{ myTodoOptions().length }} Aufgaben</span>
+    </div>
+
+    <div class="kpi-card kpi-card--gold">
+      <div class="kpi-top">
+        <span class="kpi-icon">🏆</span>
+        <span class="kpi-label">Dein Top-Fokus</span>
+      </div>
+      <span class="kpi-value">{{ topRoleSummary().role }}</span>
+      <span class="kpi-sub">
+        @if (topRoleSummary().minutes > 0) {
+          {{ topRoleSummary().minutes | formatMinutes }} investiert
+        } @else {
+          Noch keine Daten
+        }
+      </span>
+    </div>
+  </div>
+
+  <!-- 🎛️ Filter-Deck -->
+  <div class="filter-toolbar">
+    <div class="filter-group">
+      <label for="filter-time">📅 Zeitraum</label>
+      <select
+        id="filter-time"
+        class="filter-control"
+        [value]="timeFilter()"
+        (change)="timeFilter.set($any($event.target).value)"
+      >
+        <option value="ALL">Gesamte Historie</option>
+        <option value="TODAY">Heute</option>
+        <option value="WEEK">Diese Woche</option>
+        <option value="MONTH">Dieser Monat</option>
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filter-todo">📋 Aufgabe / Todo</label>
+      <select
+        id="filter-todo"
+        class="filter-control"
+        [value]="selectedTodoId()"
+        (change)="selectedTodoId.set($any($event.target).value)"
+      >
+        <option value="ALL">Alle Aufgaben</option>
+        @for (todoOpt of myTodoOptions(); track todoOpt.id) {
+          <option [value]="todoOpt.id">{{ todoOpt.title }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="filter-group">
+      <label for="filter-context">🎯 Projekt / Milestone / Privat</label>
+      <select
+        id="filter-context"
+        class="filter-control"
+        [value]="selectedContextFilter()"
+        (change)="selectedContextFilter.set($any($event.target).value)"
+      >
+        <option value="ALL">Alles (Privat & Milestones)</option>
+        <option value="PRIVATE">🔒 Nur Privat</option>
+        @for (ctx of myContextOptions(); track ctx.value) {
+          @if (ctx.value !== 'PRIVATE') {
+            <option [value]="ctx.value">{{ ctx.label }}</option>
+          }
+        }
+      </select>
+    </div>
+
+    @if (hasActiveMyFilters()) {
+      <div class="filter-actions">
+        <button type="button" class="btn-reset-filter" (click)="resetMyFilters()">
+          ↺ Zurücksetzen
+        </button>
+      </div>
+    }
+  </div>
+
+  <!-- 📜 Erfolgs-Liste / Tabelle -->
+  <div class="logs-table-card">
+    @if (filteredMyLogs().length === 0) {
+      <div class="empty-state">
+        <span>🌟</span>
+        <p>Für diese Auswahl sind noch keine Einträge vorhanden – bereit für die nächste Session!</p>
+      </div>
+    } @else {
+      <div class="table-responsive">
+        <table class="logs-table">
+<thead>
+            <tr>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'todoTitle'" (click)="toggleSort('todoTitle')">
+                  <span>Geleistete Aufgabe</span>
+                  <span class="sort-arrow">{{ getSortIcon('todoTitle') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'contextLabel'" (click)="toggleSort('contextLabel')">
+                  <span>Bereich / Milestone</span>
+                  <span class="sort-arrow">{{ getSortIcon('contextLabel') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'roleType'" (click)="toggleSort('roleType')">
+                  <span>Rolle</span>
+                  <span class="sort-arrow">{{ getSortIcon('roleType') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'timeSpentMinutes'" (click)="toggleSort('timeSpentMinutes')">
+                  <span>Verdiente Zeit</span>
+                  <span class="sort-arrow">{{ getSortIcon('timeSpentMinutes') }}</span>
+                </button>
+              </th>
+              <th>
+                <button type="button" class="sort-btn" [class.active]="sortField() === 'createdAt'" (click)="toggleSort('createdAt')">
+                  <span>Zeitpunkt</span>
+                  <span class="sort-arrow">{{ getSortIcon('createdAt') }}</span>
+                </button>
+              </th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (item of filteredMyLogs(); track item.log.id) {
+              <tr class="log-row">
+                <td class="task-title-cell" [title]="item.todoTitle">
+                  <span class="task-dot"></span>
+                  <span>{{ item.todoTitle }}</span>
+                </td>
+                <td>
+                  <span class="context-badge" [class.context-badge--private]="item.isPrivate">
+                    {{ item.contextLabel }}
+                  </span>
+                </td>
+                <td>
+                  <span class="badge-role">{{ item.log.roleType }}</span>
+                </td>
+                <td>
+                  <span class="log-time-badge">
+                    ⚡ {{ item.log.timeSpentMinutes | formatMinutes }}
+                  </span>
+                </td>
+                <td class="date-cell">
+                  {{ item.log.createdAt | date:'dd.MM.yyyy, HH:mm' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+
+</div>

@@ -1,33 +1,23 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import { AdminTodoBoardComponent } from './admin-todo-board-component';
 import { AdminTodoService } from '../../../../core/services/admin/todos/admin-todo-service';
 import { ConnectionService } from '../../../../core/services/connection/connection-service';
 import { AdminTeamService } from '../../../../core/services/admin/admin-team-service';
+import { ProjectService } from '../../../../core/services/project/project-service';
+import { createMockAdminTodoService } from '@tests/helpers/admin-todo-service-factory';
+import { createMockConnectionService } from '@tests/helpers/connection-service-factory';
+import { createMockAdminTeamService } from '@tests/helpers/admin-team-service-factory';
+import { createMockProjectService } from '@tests/helpers/project-service-factory';
 
 describe('AdminTodoBoardComponent', () => {
   let component: AdminTodoBoardComponent;
   let fixture: ComponentFixture<AdminTodoBoardComponent>;
 
-  // 1. Mocks mit Vitest (vi.fn()) erstellen
-  const adminTodoServiceMock = {
-    isLoading: signal(false),
-    rawAdminTodos: signal([]),
-    departmentOptions: signal([]),
-    projectOptions: signal([]),
-    userOptions: signal([]),
-    activeFilter: signal(null),
-    applyFilter: vi.fn(),
-  };
-
-  const connectionServiceMock = {
-    isOnline: signal(true),
-  };
-
-  const adminTeamServiceMock = {
-    getUserById: vi.fn().mockReturnValue(null),
-  };
+  const adminTodoServiceMock = createMockAdminTodoService();
+  const connectionServiceMock = createMockConnectionService();
+  const adminTeamServiceMock = createMockAdminTeamService();
+  const projectServiceMock = createMockProjectService();
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
@@ -36,9 +26,9 @@ describe('AdminTodoBoardComponent', () => {
         { provide: AdminTodoService, useValue: adminTodoServiceMock },
         { provide: ConnectionService, useValue: connectionServiceMock },
         { provide: AdminTeamService, useValue: adminTeamServiceMock },
-      ]
-    })
-    .compileComponents();
+        { provide: ProjectService, useValue: projectServiceMock },
+      ],
+    }).compileComponents();
 
     fixture = TestBed.createComponent(AdminTodoBoardComponent);
     component = fixture.componentInstance;

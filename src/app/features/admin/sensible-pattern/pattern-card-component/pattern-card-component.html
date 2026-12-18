@@ -1,0 +1,30 @@
+@if (pattern(); as item) {
+  <div class="pattern-card-inner" [title]="item.getReadableTooltip()">
+    <div class="card-header-row">
+      <button
+        type="button"
+        class="btn-toggle-raw"
+        (click)="toggleRaw($event)"
+        (mousedown)="$event.stopPropagation()"
+        [title]="isExpanded() ? 'Roh-Muster einklappen' : 'Roh-Muster anzeigen'">
+        {{ isExpanded() ? '▼' : '▶' }}
+      </button>
+
+      <span class="readable-summary">
+        {{ item.getReadableDescription() }}
+      </span>
+    </div>
+
+    @if (isExpanded()) {
+      <div class="card-raw-expanded">
+        <span class="raw-label">Roh-Muster:</span>
+        <code>{{ item.patternValue }}</code>
+      </div>
+    }
+
+    <div class="card-meta">
+      <span class="meta-tag reason-tag">🏷️ {{ item.reason }}</span>
+      <span class="meta-tag type-tag">{{ item.patternType }}</span>
+    </div>
+  </div>
+}

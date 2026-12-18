@@ -93,13 +93,14 @@ export class PermissionDataManager extends BaseQueueDataManager<PermissionStateP
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
+  protected override fetchRawDataFromServer(): Observable<Permission[]> {
     return this.permissionRepository.getPermissions().pipe(
-      map((serverPermissionsJson) => {
-        const permissions = serverPermissionsJson.map((json) => Permission.fromJson(json));
-        this.stateProvider.applyActionPayload('SET_PERMISSIONS', permissions);
-      })
+      map((serverPermissionsJson) => serverPermissionsJson.map((json) => Permission.fromJson(json)))
     );
+  }
+
+  protected override writeFetchedData(permissions: Permission[]): void {
+    this.stateProvider.applyActionPayload('SET_PERMISSIONS', permissions);
   }
 
   // ==========================================

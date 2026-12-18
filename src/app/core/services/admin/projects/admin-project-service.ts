@@ -1,5 +1,5 @@
 import { inject, Injectable, signal, computed } from '@angular/core';
-import { AdminProjectDataManagerService } from './admin-data-manager';
+import { AdminProjectDataManagerService } from './admin-project-data-manager';
 import { FilterService } from '../../filter/filter-service';
 import { Project } from '../../../models/project';
 import { ProjectStatus } from '../../../repositories/dto/project-json';

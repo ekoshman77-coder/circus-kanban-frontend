@@ -1,0 +1,84 @@
+<div class="modal-backdrop" (click)="onClose()">
+    <div class="modal-container" (click)="$event.stopPropagation()">
+
+        <!-- Header -->
+        <div class="modal-header">
+            <div>
+                <h2>Arbeitszeit erfassen</h2>
+                <p class="todo-title-preview">{{ todoTitle() }}</p>
+            </div>
+
+            <!-- 🏆 Das Gesamt-Total im Header -->
+            <div class="header-right">
+                <div class="total-badge" title="Gesamtaufwand des Teams">
+                    Gesamt: <strong>{{ totalMinutes() | formatMinutes}}</strong>
+                </div>
+                <button class="close-btn" (click)="onClose()">✕</button>
+            </div>
+        </div>
+
+        <div class="modal-body">
+
+            <!-- Formular zum Buchen -->
+            <form [formGroup]="logForm" (ngSubmit)="onSendClicked()" class="log-form">
+                <div class="form-row">
+
+                    <!-- Minuten / Dauer -->
+                    <div class="form-group">
+                        <label for="minutes">Zeitaufwand</label>
+                        <select id="minutes" formControlName="minutes" class="form-control">
+                            @for (min of minutes; track min) {
+                            <option [value]="min">
+                                {{ min | formatMinutes }}
+                            </option>
+                            }
+                        </select>
+                    </div>
+
+                    <!-- Rolle / Tätigkeit -->
+                    <div class="form-group">
+                        <label for="role">Rolle / Bereich</label>
+                        <select id="role" formControlName="role" class="form-control">
+                            <option value="" disabled selected>Rolle wählen...</option>
+                            @for (role of todoRoles(); track role) {
+                            <option [value]="role">{{ role }}</option>
+                            }
+                        </select>
+                    </div>
+
+                </div>
+
+                <button type="submit" class="btn-submit" [disabled]="logForm.invalid">
+                    Zeit buchen
+                </button>
+            </form>
+
+            <hr class="divider" />
+
+            <!-- Bisherige Einträge für dieses Todo -->
+            <div class="logs-section">
+                <h3>Bisherige Zeiteinträge</h3>
+
+                @if (todoWorkLogs().length === 0) {
+                <p class="empty-state">Noch keine Arbeitszeiten für dieses Todo erfasst.</p>
+                } @else {
+                <div class="logs-list">
+                    @for (log of todoWorkLogs(); track log.id) {
+                    <div class="log-item">
+                        <div class="log-info">
+                            <span class="badge-role">{{ log.roleType }}</span>
+                            <span class="log-time">{{ log.timeSpentMinutes | formatMinutes }}</span>
+                        </div>
+                        <div class="log-date">
+                            {{ log.createdAt | date:'short' }}
+                        </div>
+                    </div>
+                    }
+                </div>
+                }
+            </div>
+
+        </div>
+
+    </div>
+</div>

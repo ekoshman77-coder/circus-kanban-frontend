@@ -1,0 +1,410 @@
+.work-log-overview-container {
+  width: 100%;
+  color: #0f172a;
+}
+
+/* ==========================================================================
+   🏆 HERO-HEADER
+   ========================================================================== */
+.overview-hero {
+  background: linear-gradient(135deg, #2188a6 0%, #0ea5c6 55%, #00b4d8 100%);
+  border-radius: 18px;
+  padding: 24px 28px;
+  margin-bottom: 22px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  box-shadow: 0 10px 26px rgba(0, 180, 216, 0.22);
+  position: relative;
+  overflow: hidden;
+}
+
+.overview-hero::after {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 180px;
+  height: 180px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.24) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #fef3c7;
+  background: rgba(15, 46, 60, 0.24);
+  border: 1px solid rgba(253, 230, 138, 0.45);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.overview-hero h1 {
+  margin: 0;
+  font-size: 1.65rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.overview-hero p {
+  margin: 6px 0 0;
+  color: #e6f7fb;
+  font-size: 0.94rem;
+}
+
+/* ==========================================================================
+   💎 TROPHÄEN-KPI-KARTEN
+   ========================================================================== */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.kpi-card {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+}
+
+.kpi-card--midnight {
+  border-top: 4px solid #164356;
+  background: linear-gradient(180deg, #f4f9fb 0%, #ffffff 45%);
+}
+
+.kpi-card--emerald {
+  border-top: 4px solid #10b981;
+  background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 45%);
+}
+
+.kpi-card--gold {
+  border-top: 4px solid #f59e0b;
+  background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%);
+}
+
+.kpi-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kpi-icon {
+  font-size: 1.1rem;
+}
+
+.kpi-label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #475569;
+}
+
+.kpi-value {
+  font-size: 1.5rem;
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: -0.02em;
+}
+
+.kpi-sub {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+/* ==========================================================================
+   🎛️ FILTER-DECK
+   ========================================================================== */
+.filter-toolbar {
+  display: flex;
+  gap: 14px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  background: #ffffff;
+  border: 1px solid #dbe6ec;
+  border-radius: 16px;
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  box-shadow: 0 4px 14px rgba(22, 67, 86, 0.04);
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 210px;
+}
+
+.filter-group label {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #164356;
+}
+
+.filter-control {
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #f8fafc;
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.filter-control:hover {
+  border-color: #94a3b8;
+  background: #ffffff;
+}
+
+.filter-control:focus {
+  border-color: #00b4d8;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.15);
+}
+
+.filter-actions {
+  display: flex;
+  align-items: center;
+}
+
+.btn-reset-filter {
+  padding: 10px 15px;
+  border-radius: 10px;
+  border: 1.5px solid #cbd5e1;
+  background: #ffffff;
+  color: #164356;
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.btn-reset-filter:hover {
+  background: #164356;
+  color: #ffffff;
+  border-color: #164356;
+}
+
+/* ==========================================================================
+   📜 ERFOLGS-LISTE / TABELLE
+   ========================================================================== */
+/* ==========================================================================
+   📜 ERFOLGS-LISTE / TABELLE (Weicherer Filter-Übergang)
+   ========================================================================== */
+.logs-table-card {
+  background: #ffffff;
+  border: 1px solid #dbe6ec;
+  border-radius: 18px;
+  overflow: hidden;
+  min-height: 260px; /* 👈 Verhindert starkes Zusammenspringen bei wenigen Treffern */
+  box-shadow: 0 8px 24px rgba(22, 67, 86, 0.06);
+}
+
+.log-row {
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  border-left: 3px solid transparent;
+  animation: softRowFadeIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.log-row:hover {
+  background: #f4fafc;
+  border-left-color: #00b4d8;
+}
+
+@keyframes softRowFadeIn {
+  from {
+    opacity: 0;
+    background-color: #f0f9ff;
+  }
+  to {
+    opacity: 1;
+    background-color: transparent;
+  }
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.logs-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+.logs-table th {
+  background: #f1f6f9;
+  color: #164356;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: 0;
+  border-bottom: 1px solid #dbe6ec;
+}
+
+.logs-table td {
+  padding: 14px 18px;
+  border-bottom: 1px solid #eef3f6;
+  vertical-align: middle;
+}
+
+.logs-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sort-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  width: 100%;
+  padding: 13px 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: #334e5c;
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.sort-btn:hover {
+  background: #e6eff4;
+  color: #164356;
+}
+
+.sort-btn.active {
+  color: #164356;
+  background: #e2eef4;
+}
+
+.sort-arrow {
+  font-size: 0.85rem;
+  opacity: 0.45;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.sort-btn:hover .sort-arrow,
+.sort-btn.active .sort-arrow {
+  opacity: 1;
+  color: #0d9488;
+}
+
+.task-title-cell {
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.task-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+  flex-shrink: 0;
+}
+
+.context-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+}
+
+.context-badge--private {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #fde68a;
+}
+
+.badge-role {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #e2e8f0;
+}
+
+.log-time-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 0.83rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.14);
+}
+
+.date-cell {
+  color: #64748b;
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 52px 24px;
+  color: #475569;
+}
+
+.empty-state span {
+  font-size: 2.2rem;
+  display: block;
+  margin-bottom: 10px;
+}
+
+.empty-state p {
+  margin: 0;
+  font-weight: 600;
+  font-size: 0.95rem;
+}

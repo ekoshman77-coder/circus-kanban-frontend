@@ -26,12 +26,17 @@
     <button
       [class.active]="activeTab() === 'projects'"
       (click)="changeTab('projects')">
-      💡 Projects
+       📁 Projects
     </button>
     <button
       [class.active]="activeTab() === 'todos'"
       (click)="changeTab('todos')">
-      💡 Todos
+      📋 Todos
+    </button>
+    <button
+      [class.active]="activeTab() === 'patterns'"
+      (click)="changeTab('patterns')">
+      🕵️ Patterns
     </button>
   </div>
 
@@ -54,6 +59,9 @@
     }
     @if (activeTab() === 'todos') {
       <app-admin-todo-board-component></app-admin-todo-board-component>
+    }
+    @if (activeTab() === 'patterns') {
+      <app-admin-sensible-pattern></app-admin-sensible-pattern>
     }
   </div>
 </div>

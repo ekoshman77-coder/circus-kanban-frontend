@@ -40,13 +40,19 @@ export const mockConnectionService = {
 };
 
 
-export const mockUserService = {  
-    currentUser: signal({ id: 'user-123', username: 'TestUser' }),
-    getCurrentUserId: vi.fn(() => 'user-123'),
-    isLoggedIn: vi.fn(() => true),
-    onLogout$: new Subject(), 
-    updateGamification: vi.fn()  
-}
+export const mockUserService = {
+  currentUser: signal({
+    id: 'user-123',
+    username: 'TestUser',
+    fullName: 'Test User',
+    getInitials: () => 'TU',
+    getColorHash: () => '#3b82f6'
+  } as any),
+  getCurrentUserId: vi.fn(() => 'user-123'),
+  isLoggedIn: vi.fn(() => true),
+  onLogout$: new Subject(),
+  updateGamification: vi.fn()
+};
 
 /**
  * 🧹 Bündelt alle Core-Provider für Component-Tests

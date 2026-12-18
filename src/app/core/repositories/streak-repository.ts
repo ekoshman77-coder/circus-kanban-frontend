@@ -11,8 +11,8 @@ import { ProjectStreakInfoDto } from "./dto/project-streak-info-dto";
 export class StreakRepository {
   private http = inject(HttpClient);
 
-   public syncAndGetStreakInfo(userId: string): Observable<StreakInfoDto> {
-      return this.http.get<StreakInfoDto>(`${streakUrl}/${userId}`);
+   public syncAndGetStreakInfo(): Observable<StreakInfoDto> {
+      return this.http.get<StreakInfoDto>(`${streakUrl}`);
     }
 
     public getProjectStreakInfo(projectId: string): Observable<ProjectStreakInfoDto> {

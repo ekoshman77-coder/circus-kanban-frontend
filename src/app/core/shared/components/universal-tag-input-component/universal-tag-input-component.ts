@@ -1,4 +1,4 @@
-import { Component, effect, EventEmitter, inject, input, OnInit, Output, signal, OnDestroy } from '@angular/core';
+import { Component, effect, inject, input, OnInit, signal, OnDestroy, output } from '@angular/core';
 import { UniversalPredictorService } from '../../../services/ai/universal-predictor-service';
 import { UserService } from '../../../services/user/user-service';
 import { FormsModule } from '@angular/forms';
@@ -22,6 +22,13 @@ export class UniversalTagInputComponent implements OnInit, OnDestroy {
   public initialValue = input<string>('');
   public currentCategories = input<string[]>([]);
 
+  // Generische Steuerung für trigger-basierte Vorhersagen & Zusatzparameter
+  public predictOnlyByTrigger = input<boolean>(false);
+  public predictionTrigger = input<unknown>(undefined);
+  public extraParams = input<Record<string, unknown> | undefined>(undefined);
+
+  public valueChanged = output<string>();
+
   // Interne UI-Signale
   public textInput = signal<string>('');
   public suggestedTag = signal<string | null>(null);
@@ -30,50 +37,93 @@ export class UniversalTagInputComponent implements OnInit, OnDestroy {
   public isAiLoading = signal<boolean>(false);
   public isUserTyping = signal<boolean>(false);
 
-  // 🧠 NEU: Ein RxJS-Strom für das Tippen und die Abo-Verwaltung
-  private searchSubject = new Subject<string>();
+  private lastSeenInitialValue: string | null = null;
+  private lastSeenTrigger: unknown = 0;
+  private hasTriggeredAfterInit = false;
+  private triggerSequence = 0;
+
+  private searchSubject = new Subject<{ text: string; seq: number }>();
   private searchSubscription!: Subscription;
 
   constructor() {
-    // Der Effekt triggert jetzt nicht mehr die AI direkt, sondern füttert nur den RxJS-Strom
     effect(() => {
-      // 1. Wir überwachen den Aufgabentext für die KI
       const text = this.textToWatch().trim();
-      if (text.length > 2) {
-        this.isUserTyping.set(true);
-        this.suggestedTag.set(null); 
-        this.searchSubject.next(text); 
-      } else {
-        this.suggestedTag.set(null);
-        this.isUserTyping.set(false);
-        this.isAiLoading.set(false);
-      }
+      const onlyByTrigger = this.predictOnlyByTrigger();
+      const trigger = this.predictionTrigger();
+      const initVal = this.initialValue();
 
-      // 2. 🚀 DIE BUG-RETTUNG: Wir lauschen JETZT HIER reaktiv auf das Zurücksetzen von außen!
-      // Wenn das Formular die Kategorie leert (''), leeren wir sofort das interne Eingabefeld.
-      this.textInput.set(this.initialValue());
+      this.syncInitialValue(initVal);
+      this.handlePredictionWatch(text, onlyByTrigger, trigger);
     });
   }
 
   ngOnInit(): void {
-    if (this.initialValue()) {
-      this.textInput.set(this.initialValue());
+    const initVal = this.initialValue();
+    this.lastSeenInitialValue = initVal;
+    if (initVal) {
+      this.textInput.set(initVal);
     }
 
-    // 🚦 Hier bremsen wir das Tippen aus!
-    this.searchSubscription = this.searchSubject.pipe(
-      debounceTime(400),        // ⏳ Warte 400ms nach dem LETZTEN Tastendruck
-      distinctUntilChanged()    // 🎯 Schieße nur los, wenn sich der Text wirklich verändert hat
-    ).subscribe(text => {
-      this.fetchAiSuggestion(text);
-    });
+    this.searchSubscription = this.searchSubject
+      .pipe(
+        debounceTime(400),
+        distinctUntilChanged(
+          (prev, curr) => prev.text === curr.text && prev.seq === curr.seq
+        )
+      )
+      .subscribe(({ text }) => {
+        this.fetchAiSuggestion(text);
+      });
   }
 
   ngOnDestroy(): void {
-    // 🧼 Saubermachen, wenn die Komponente zerstört wird
     if (this.searchSubscription) {
       this.searchSubscription.unsubscribe();
     }
+  }
+
+  private syncInitialValue(initVal: string): void {
+    if (initVal !== this.lastSeenInitialValue) {
+      this.lastSeenInitialValue = initVal;
+      this.textInput.set(initVal);
+    }
+  }
+
+private handlePredictionWatch(
+  text: string,
+  onlyByTrigger: boolean,
+  trigger: unknown
+): void {
+  if (trigger !== this.lastSeenTrigger) {
+    this.lastSeenTrigger = trigger;
+    this.triggerSequence++;
+  }
+
+  if (onlyByTrigger) {
+    const hasTriggered = typeof trigger === 'number' ? trigger > 0 : Boolean(trigger);
+    if (hasTriggered && text.length >= 2) {
+      this.queuePrediction(text, this.triggerSequence);
+    }
+    return;
+  }
+
+  if (text.length >= 2) {
+    this.queuePrediction(text, this.triggerSequence);
+  } else {
+    this.resetPredictionState();
+  }
+}
+
+  private queuePrediction(text: string, seq: number): void {
+    this.isUserTyping.set(true);
+    this.suggestedTag.set(null);
+    this.searchSubject.next({ text, seq });
+  }
+
+  private resetPredictionState(): void {
+    this.suggestedTag.set(null);
+    this.isUserTyping.set(false);
+    this.isAiLoading.set(false);
   }
 
   public async toggleDropdown(): Promise<void> {
@@ -101,14 +151,16 @@ export class UniversalTagInputComponent implements OnInit, OnDestroy {
     const userId = this.userService.getCurrentUserId();
     if (!userId) return;
 
-    // 🚀 Erst JETZT, nach der Denkpause, schalten wir die UI-Animationen an!
     this.isAiLoading.set(true);
 
     try {
-//      await new Promise(resolve => setTimeout(resolve, 1000));
-      const vorschlag = await this.predictorService.predict(text, userId, this.contextType());
+      const vorschlag = await this.predictorService.predict(
+        text,
+        userId,
+        this.contextType(),
+        this.extraParams()
+      );
 
-      // Nur wenn der neue Vorschlag anders ist als der aktuelle, updaten wir (verhindert zappeln)
       if (this.suggestedTag() !== vorschlag) {
         this.suggestedTag.set(vorschlag || null);
       }
@@ -116,9 +168,8 @@ export class UniversalTagInputComponent implements OnInit, OnDestroy {
       console.error('Fehler bei Service-Vorhersage:', err);
       this.suggestedTag.set(null);
     } finally {
-      // 🧼 Wenn alles fertig ist, schalten wir BEIDE Lade-Zustände aus
       this.isAiLoading.set(false);
-      this.isUserTyping.set(false); // 🌟 NEU!
+      this.isUserTyping.set(false);
     }
   }
 
@@ -145,5 +196,4 @@ export class UniversalTagInputComponent implements OnInit, OnDestroy {
     this.isDropdownOpen.set(false);
   }
 
-  @Output() public valueChanged = new EventEmitter<string>();
 }

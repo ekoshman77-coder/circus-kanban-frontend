@@ -15,6 +15,10 @@ import { FilterService } from '../../../core/services/filter/filter-service';
 import { Todo } from '../../../core/models/todo';
 import { BaseTodoBoardComponent } from '../base-todo-board-component';
 import { UniversalPopupComponent } from '../../../core/shared/components/universal-popup-component/universal-popup-component';
+import { NotificationService } from '../../../core/services/notification/notification-service';
+import { WorkLogService } from '../../../core/services/todo/worklog/work-log-service';
+import { ModalManagerService } from '../../../core/services/modal-service/modal-manager-service';
+import { PlannerService } from '../../../core/services/ai/planner-service';
 
 @Component({
   selector: 'app-todo-kanban',
@@ -34,6 +38,10 @@ import { UniversalPopupComponent } from '../../../core/shared/components/univers
 export class TodoKanbanComponent extends BaseTodoBoardComponent implements OnInit {
   
   private filterService = inject(FilterService)
+  private notificationService = inject(NotificationService);
+  private worklogService = inject(WorkLogService);
+  private modalManagerService = inject(ModalManagerService);
+  private plannerService = inject(PlannerService)
 
   ngOnInit(): void {
     this.filterService.setInitialCategory('todos');
@@ -100,7 +108,11 @@ public filteredPrivateTodos = computed(() => {
       if (isMovingToDone) {
         // Hier greifen wir sicher auf das echte ViewModel zu!
         const movedViewModel = event.previousContainer.data[event.previousIndex];
-        movedViewModel.onTodoChecked(this.todoService);
+        movedViewModel.onTodoChecked(
+          this.todoService,
+          this.notificationService,
+          this.plannerService
+        );
       } else {
         const movedViewModel = event.previousContainer.data[event.previousIndex];
         transferArrayItem(
@@ -109,7 +121,12 @@ public filteredPrivateTodos = computed(() => {
           event.previousIndex,
           event.currentIndex
         );
-        movedViewModel.onTodoChecked(this.todoService);
+        movedViewModel.onTodoChecked(
+          this.todoService,
+          this.notificationService,
+          this.plannerService
+
+        );
       }
     }
   }

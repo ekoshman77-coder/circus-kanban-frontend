@@ -1,14 +1,15 @@
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, OnInit, inject, signal, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { TodoService } from '../../../core/services/todo/todo-service';
-import { Todo } from '../../../core/models/todo';
+import { TodoService } from '../../../services/todo/todo-service';
+import { Todo } from '../../../models/todo';
 // 🌟 NEU: Der richtige Universal-Input Import
-import { UniversalTagInputComponent } from '../../../core/shared/components/universal-tag-input-component/universal-tag-input-component';
-import { ConnectionService } from '../../../core/services/connection/connection-service';
-import { NavigationHistoryService } from '../../../core/services/navigation/navigation-history-service';
-import { MilestoneSelectorComponent } from '../../../core/shared/components/milestone-selector-component/milestone-selector-component';
+import { UniversalTagInputComponent } from '../universal-tag-input-component/universal-tag-input-component';
+import { ConnectionService } from '../../../services/connection/connection-service';
+import { NavigationHistoryService } from '../../../services/navigation/navigation-history-service';
+import { MilestoneSelectorComponent } from '../milestone-selector-component/milestone-selector-component';
+import { TodoModalService } from './todo-modal-service';
 
 @Component({
   selector: 'app-todo-edit',
@@ -19,11 +20,14 @@ import { MilestoneSelectorComponent } from '../../../core/shared/components/mile
   styleUrl: './todo-edit-component.css'
 })
 export class TodoEditComponent implements OnInit {
-  private route = inject(ActivatedRoute);
+  //private route = inject(ActivatedRoute);
   private fb = inject(FormBuilder);
   protected todoService = inject(TodoService);
   protected connectionService = inject(ConnectionService)
-  private navigationHistoryService = inject(NavigationHistoryService)
+  private todoEditService = inject(TodoModalService)
+  public isPauseMode = signal<boolean>(false); 
+
+  public close = output<void>();
 
   public milestoneId = signal<string | null>(null)
 
@@ -47,10 +51,16 @@ export class TodoEditComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
+    const id = this.todoEditService.activeEditingTodoId()
+    console.log('🔍 [TodoEdit] Modal geöffnet mit ID aus Service:', id);
     if (id) {
       const todo = this.todoService.getTodoById(id)
+      console.log('📝 [TodoEdit] Gefundenes To-Do:', todo);
+
       if (todo) {
+        const isPause = todo.effort === 0;
+        this.isPauseMode.set(isPause);
+
         this.currentTodo = todo;
         this.milestoneId.set(todo.milestoneId)
         // 🌟 Signal direkt mit der bestehenden Kategorie des To-Dos initialisieren
@@ -73,13 +83,15 @@ export class TodoEditComponent implements OnInit {
         this.todoForm = this.fb.group({
           task: [todo.task, [Validators.required, Validators.minLength(3)]],
           description: [todo.description],
-          effort: [todo.effort, [Validators.required]],
+          effort: [{ value: todo.effort, disabled: isPause }, [Validators.required]], // Im Pausenmodus gesperrt
           daysAhead: [daysAhead, [Validators.required]]
         });
       } else {
+        console.warn('⚠️ [TodoEdit] To-Do-ID existiert im Service, aber getTodoById liefert nichts!');
         this.cancel();
       }
     } else {
+      console.warn('⚠️ [TodoEdit] Keine ID im TodoModalService gefunden!');
       this.cancel();
     }
   };
@@ -121,13 +133,13 @@ export class TodoEditComponent implements OnInit {
   }
 
   cancel(): void {
-    this.navigationHistoryService.back('/');
+    this.todoEditService.closeEdit()
   }
 
   save(): void {
     if (this.todoForm.invalid) return;
 
-    const formValues = this.todoForm.value;
+    const formValues = this.todoForm.getRawValue();
     const targetDate = new Date();
     targetDate.setDate(targetDate.getDate() + formValues.daysAhead);
     targetDate.setHours(23, 59, 59, 999);
@@ -142,10 +154,30 @@ export class TodoEditComponent implements OnInit {
     this.currentTodo.milestoneId = this.milestoneId()
 
     this.todoService.updateTodo(this.currentTodo);
-    this.navigationHistoryService.back('/');
+    this.todoEditService.closeEdit()
   }
 
   public onMilestoneSelected(id: string | null) {
       this.milestoneId.set(id)
+  }
+
+  public adjustTextareaHeight(event: any): void {
+    const textarea = event.target;
+    textarea.style.height = 'auto'; // Kurz zurücksetzen, um die echte Höhe zu messen
+    textarea.style.height = textarea.scrollHeight + 'px'; // Auf die tatsächliche Text-Höhe setzen
+  }
+
+  public togglePauseMode(isPause: boolean): void {
+    this.isPauseMode.set(isPause);
+    const effortControl = this.todoForm.get('effort');
+    if (isPause) {
+      effortControl?.setValue(0);
+      effortControl?.disable();
+    } else {
+      effortControl?.enable();
+      if (effortControl?.value === 0 || effortControl?.value === null) {
+        effortControl?.setValue(1); // Standard auf 1 SP setzen, wenn es aktiv wird
+      }
+    }
   }
 }

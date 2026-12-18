@@ -189,12 +189,11 @@ public updateCoffeeAccount(userId: string, newBalance: number, role: string, emo
     }
   }
 
-  protected override fetchFromServer(userId: string): Observable<void> {
-    const currentUserId = userId || this.userService.getCurrentUserId() || '';
-    return this.teamRepository.getAllDepartmentUsers$(currentUserId).pipe(
-      map((members: ProjectMember[]): void => {
-        this.stateProvider.applyActionPayload('SET_MEMBERS', { members });
-      })
-    );
+  protected override fetchRawDataFromServer(): Observable<ProjectMember[]> {
+    return this.teamRepository.getAllDepartmentUsers$();
+  }
+
+  protected override writeFetchedData(members: ProjectMember[]): void {
+    this.stateProvider.applyActionPayload('SET_MEMBERS', { members });
   }
 }

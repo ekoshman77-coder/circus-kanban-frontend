@@ -21,6 +21,13 @@ export class MockStateProvider extends StateProvider< any > {
 }
 
 export class TestQueueDataManager extends BaseQueueDataManager {
+  protected override fetchRawDataFromServer(): Observable<any> {
+    return of([]);
+  }
+  protected override writeFetchedData(data: any): void {
+  
+  }
+
   public mockProvider = new MockStateProvider();
 
   constructor() {
@@ -59,7 +66,7 @@ export class TestQueueDataManager extends BaseQueueDataManager {
     this.handleWithoutSnapshotImpl(item);
   }
 
-  protected fetchFromServer(userId: string): Observable< void > {
-    return this.fetchCall(userId);
+  protected override fetchFromServer(): Observable< void > {
+    return this.fetchCall();
   }
 }

@@ -12,6 +12,8 @@ import { ProjectCalculatorComponent } from './features/idea-board/project-calcul
 import { TeamManagementComponent } from './features/team-management/team-management-component/team-management-component';
 import { AdminBoardComponent } from './features/admin/admin-board-component/admin-board-component';
 import { adminGuard } from './core/guards/admin-guard';
+import { BlueprintPageComponent } from './features/planner/blueprint-page-component/blueprint-page-component';
+import { WorkLogsTabsComponent } from './features/work-logs/work-logs-tabs-component/work-logs-tabs-component';
 
 export const routes: Routes = [
     { 
@@ -44,11 +46,6 @@ export const routes: Routes = [
       canActivate: [authGuard]
     }, 
     { 
-      path: "todopage/edit/:id", 
-      loadComponent: () => import('./features/todo/todo-edit-component/todo-edit-component').then(m => m.TodoEditComponent),
-      canActivate: [authGuard]
-    },
-    { 
       path: "ideas", 
       component: IdeaPageComponent,
       canActivate: [authGuard]
@@ -61,6 +58,16 @@ export const routes: Routes = [
     { 
       path: "team", 
       component: TeamManagementComponent,
+      canActivate: [authGuard]
+    },
+    { 
+      path: "blueprint", 
+      component: BlueprintPageComponent,
+      canActivate: [authGuard]
+    },
+    { 
+      path: "work-logs", 
+      component: WorkLogsTabsComponent,
       canActivate: [authGuard]
     },
     { 

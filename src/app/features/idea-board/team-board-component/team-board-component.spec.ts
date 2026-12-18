@@ -6,6 +6,11 @@ import { ProjectService } from '../../../core/services/project/project-service';
 import { FilterService } from '../../../core/services/filter/filter-service';
 import { TodoQueryService } from '../../../core/services/todo/todo-query-service';
 import { UserService } from '../../../core/services/user/user-service';
+import { WorkLogService } from '../../../core/services/todo/worklog/work-log-service';
+import { NotificationService } from '../../../core/services/notification/notification-service';
+import { ModalManagerService, ModalType } from '../../../core/services/modal-service/modal-manager-service';
+import { PlannerService } from '../../../core/services/ai/planner-service';
+import { TabNavigationService } from '../tab-navigation-service';
 import { signal } from '@angular/core';
 import { Todo } from '../../../core/models/todo';
 import { CdkDragDrop } from '@angular/cdk/drag-drop';
@@ -22,6 +27,11 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
   let mockFilterService: any;
   let mockTodoQueryService: any;
   let mockUserService: any;
+  let mockWorkLogService: any;
+  let mockNotificationService: any;
+  let mockModalManager: any;
+  let mockPlannerService: any;
+  let mockNavigationService: any;
 
   beforeEach(async () => {
     mockTodoService = {
@@ -38,7 +48,10 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
     };
 
     mockProjectService = {
-      setActiveMilestoneId: vi.fn()
+      activeProjectId: signal<string | null>(null),
+      currentProjectMembersSignal: signal([]),
+      setActiveMilestoneId: vi.fn(),
+      setActiveProjectId: vi.fn()
     };
 
     mockFilterService = {
@@ -55,6 +68,26 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
       getCurrentUserId: vi.fn().mockReturnValue('user-admin')
     };
 
+    mockWorkLogService = {
+      getLogsForTodo: vi.fn().mockReturnValue(signal([]))
+    };
+
+    mockNotificationService = {
+      showActionNotification: vi.fn()
+    };
+
+    mockModalManager = {
+      open: vi.fn()
+    };
+
+    mockPlannerService = {
+      openPlannerModal: vi.fn()
+    };
+
+    mockNavigationService = {
+      currentNavigationState: signal(null)
+    };
+
     await TestBed.configureTestingModule({
       imports: [TeamBoardComponent],
       providers: [
@@ -63,7 +96,12 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
         { provide: ProjectService, useValue: mockProjectService },
         { provide: FilterService, useValue: mockFilterService },
         { provide: TodoQueryService, useValue: mockTodoQueryService },
-        { provide: UserService, useValue: mockUserService }
+        { provide: UserService, useValue: mockUserService },
+        { provide: WorkLogService, useValue: mockWorkLogService },
+        { provide: NotificationService, useValue: mockNotificationService },
+        { provide: ModalManagerService, useValue: mockModalManager },
+        { provide: PlannerService, useValue: mockPlannerService },
+        { provide: TabNavigationService, useValue: mockNavigationService }
       ]
     }).compileComponents();
 
@@ -72,7 +110,7 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
     fixture.detectChanges();
   });
 
-  describe('🧠 Das Ticket-Gedächtnis & Spalten-Workflows', () => {
+  describe('Spalten-Workflows & Zuweisungen', () => {
     let testTodo: Todo;
     let testViewModel: TodoViewModel;
 
@@ -86,8 +124,7 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
       testViewModel = new TodoViewModel(testTodo, false, true, true);
     });
 
-    it('sollte beim Schieben nach REVIEW die Zuweisung löschen, aber den Macher im Gedächtnis sichern', () => {
-      // Vorbereitung: Ticket ist gerade bei einem Entwickler in Arbeit
+    it('sollte beim Schieben nach REVIEW den Status setzen und die Zuweisung löschen', () => {
       testTodo.assignedUserId = 'developer-elena';
       testTodo.teamStatus = 'IN_PROGRESS';
 
@@ -101,16 +138,13 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
       component.onTodoDropped(fakeEvent);
 
       const updatedTodo = mockTodoService.updateTodo.mock.calls[0][0] as Todo;
-      
+
       expect(updatedTodo.teamStatus).toBe('REVIEW');
-      expect(updatedTodo.assignedUserId).toBeNull(); // 🧼 Zuweisung gelöscht, damit andere reviewen können!
-      expect(updatedTodo.lastDeveloperId).toBe('developer-elena'); // 🧠 Im Gedächtnis behalten!
+      expect(updatedTodo.assignedUserId).toBeNull();
     });
 
-    it('sollte den lastDeveloper automatisch re-aktivieren, wenn das Ticket aus dem Review zurückgeworfen wird', () => {
-      // Vorbereitung: Ticket kommt aus dem Review und hat Elena im Gedächtnis gespeichert
+    it('sollte beim Schieben nach IN_PROGRESS den aktuellen User zuweisen, wenn noch niemand zugewiesen ist', () => {
       testTodo.assignedUserId = null;
-      testTodo.lastDeveloperId = 'developer-elena';
       testTodo.teamStatus = 'REVIEW';
 
       const fakeEvent = {
@@ -123,12 +157,12 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
       component.onTodoDropped(fakeEvent);
 
       const updatedTodo = mockTodoService.updateTodo.mock.calls[0][0] as Todo;
-      
+
       expect(updatedTodo.teamStatus).toBe('IN_PROGRESS');
-      expect(updatedTodo.assignedUserId).toBe('developer-elena'); // 🔄 Elena kriegt es automatisch zurück!
+      expect(updatedTodo.assignedUserId).toBe('user-admin');
     });
 
-    it('sollte die Zuweisung komplett löschen, wenn das Ticket nach OPEN, BACKLOG oder DONE geschoben wird', () => {
+    it('sollte die Zuweisung löschen, wenn das Ticket nach OPEN geschoben wird', () => {
       testTodo.assignedUserId = 'developer-elena';
       testTodo.teamStatus = 'IN_PROGRESS';
 
@@ -143,12 +177,14 @@ describe('TeamBoardComponent (Erweiterte Business-Regeln)', () => {
 
       const updatedTodo = mockTodoService.updateTodo.mock.calls[0][0] as Todo;
       expect(updatedTodo.teamStatus).toBe('OPEN');
-      expect(updatedTodo.assignedUserId).toBeNull(); // 🧼 Gelöscht!
+      expect(updatedTodo.assignedUserId).toBeNull();
     });
   });
 
-describe('🟢 Der DONE-Workflow & Punkte-Popup', () => {
-    it('sollte beim Verschieben nach DONE die Aufwandspunkte-Abfrage direkt über das ViewModel triggern', () => {
+  describe('DONE-Workflow & WorkLogs', () => {
+    it('sollte beim Verschieben nach DONE ohne vorhandene Logs das WorkLog-Modal öffnen', () => {
+      mockWorkLogService.getLogsForTodo.mockReturnValue(signal([]));
+
       const doneTodo = new Todo({
         id: 'task-done',
         task: 'Popcorn-Maschine reinigen',
@@ -156,7 +192,6 @@ describe('🟢 Der DONE-Workflow & Punkte-Popup', () => {
         assignedUserId: 'developer-elena'
       });
       const doneViewModel = new TodoViewModel(doneTodo, false, true, true);
-      const viewModelSpy = vi.spyOn(doneViewModel, 'triggerDoneWorkflow');
 
       const fakeEvent = {
         previousContainer: { data: [doneViewModel], id: 'column-review-list' },
@@ -167,8 +202,33 @@ describe('🟢 Der DONE-Workflow & Punkte-Popup', () => {
 
       component.onTodoDropped(fakeEvent);
 
-      // Wichtig: Das karteninterne Popup/Workflow muss im ViewModel getriggert worden sein!
-      expect(viewModelSpy).toHaveBeenCalled();
+      expect(mockModalManager.open).toHaveBeenCalledWith(
+        ModalType.WORK_LOG,
+        { todoId: 'task-done', todoTitle: 'Popcorn-Maschine reinigen' },
+        expect.any(Function)
+      );
+    });
+
+    it('sollte beim Verschieben nach DONE mit vorhandenen Logs eine Erinnerungs-Notification anzeigen', () => {
+      mockWorkLogService.getLogsForTodo.mockReturnValue(signal([{ id: 'log-1', userId: 'developer-elena' }]));
+
+      const doneTodo = new Todo({
+        id: 'task-done-logs',
+        task: 'Manege fegen',
+        teamStatus: 'REVIEW'
+      });
+      const doneViewModel = new TodoViewModel(doneTodo, false, true, true);
+
+      const fakeEvent = {
+        previousContainer: { data: [doneViewModel], id: 'column-review-list' },
+        container: { id: 'column-done-list' },
+        previousIndex: 0,
+        currentIndex: 0
+      } as unknown as CdkDragDrop<TodoViewModel[]>;
+
+      component.onTodoDropped(fakeEvent);
+
+      expect(mockNotificationService.showActionNotification).toHaveBeenCalled();
     });
   });
 });

@@ -45,17 +45,19 @@ export class AdminProjectDataManagerService extends BaseQueueDataManager<AdminPr
     // 🔄 REHYDRATION (Fetch vom Backend)
     // ==========================================
 
-    protected override fetchFromServer(userId: string): Observable<void> {
+    protected override fetchRawDataFromServer(): Observable<Project[]> {
         if (!this.userService.isAdmin()) {
-            this.stateProvider.applyActionPayload('SET_PROJECTS', []);
-            return of(void 0);
+            return of([]);
         }
         return this.projectRepository.getAllProjectsForAdmin().pipe(
-            map((backendProjectsJson: IProjectJSON[]): void => {
-                const liveProjects = backendProjectsJson.map((json) => Project.fromJson(json));
-                this.stateProvider.applyActionPayload('SET_PROJECTS', { projects: liveProjects });
-            })
+            map((backendProjectsJson: IProjectJSON[]) =>
+                backendProjectsJson.map((json) => Project.fromJson(json))
+            )
         );
+    }
+
+    protected override writeFetchedData(projects: Project[]): void {
+        this.stateProvider.applyActionPayload('SET_PROJECTS', { projects });
     }
 
     // ==========================================

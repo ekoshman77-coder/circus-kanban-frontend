@@ -131,7 +131,7 @@ describe('FocusDataManagerService', () => {
         expect(result).toEqual({ xp: 100, level: 2 });
       });
 
-      expect(mockGamificationRepository.sendPomodoroSession).toHaveBeenCalledWith(TEST_USER_ID, {
+      expect(mockGamificationRepository.sendPomodoroSession).toHaveBeenCalledWith( {
         todoId: 'todo-abc',
         count: 1
       });
