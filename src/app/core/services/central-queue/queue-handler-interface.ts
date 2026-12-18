@@ -33,4 +33,6 @@ export interface IQueueHandler {
   applyRollForward(item: QueueItem): void;
 
   refreshDataIfStale(): Observable<boolean>
+  
+  extractSimulationPoints(item: QueueItem): number;
 }

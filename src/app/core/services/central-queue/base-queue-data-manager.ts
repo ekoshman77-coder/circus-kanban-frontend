@@ -176,6 +176,10 @@ export abstract class BaseQueueDataManager<TProvider extends StateProvider<any> 
     return itemIds.some(id => targetIds.has(id));
   }
 
+  public extractSimulationPoints(item: QueueItem): number {
+    return 0;
+  }
+
   public getSignal() {
     return this.stateProvider.getSignal();
   }

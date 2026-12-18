@@ -50,6 +50,10 @@ export class CentralQueueService extends BaseDataManager implements ICentralQueu
     });
   }
 
+  public getHandler(name: QueueHandlerName): IQueueHandler | null {
+  return this.registeredHandlers.get(name);
+}
+
   public toggleLaborMode(): void {
     const isLeavingLabor = this.isLaborMode();
     const nextState = !isLeavingLabor;

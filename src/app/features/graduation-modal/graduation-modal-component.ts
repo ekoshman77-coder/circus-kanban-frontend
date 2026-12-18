@@ -20,22 +20,6 @@ export class GraduationModalComponent {
   public currentStep = signal<WizardStep>('OVERVIEW');
   public showDetails = signal<boolean>(false);
 
-  // Test-Daten fürs erste Anschauen
-  constructor() {
-    if (!this.pollingService.graduationPending()) {
-      this.pollingService.graduationPending.set({
-        user: {
-          id: 'test-user-123',
-          firstName: 'Alex',
-          lastName: 'Muster',
-          departmentRole: 'MEMBER',
-          isApproved: true
-        } as any,
-        source: 'LIVE_POLLING'
-      });
-    }
-  }
-
   public itemCounts = this.draftService.sandboxSummary;
   public laborDrafts = this.draftService.laborDrafts;
 

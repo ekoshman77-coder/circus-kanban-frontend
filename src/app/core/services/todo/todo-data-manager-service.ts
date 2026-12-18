@@ -15,6 +15,7 @@ import { ConnectionService } from '../connection/connection-service';
 import { TodoAction, TodoBulkPayload, TodoDeletePayload, TodoPayload } from '../../models/queue-items/todo-queue-payload';
 import { TodoStateProvider } from './todo-data-provider';
 import { QueueHandlerName } from '../../enums/queue-handler-name';
+import { ITodoJSON } from '../../repositories/dto/todo-json';
 
 @Injectable({
   providedIn: 'root'
@@ -155,6 +156,28 @@ export class TodoDataManagerService extends BaseQueueDataManager<TodoStateProvid
       }
     };
     this.queueService.enqueue(this.serviceName, 'BULK_DELETE_ALL', payload);
+  }
+
+  public override extractSimulationPoints(item: QueueItem): number {
+    if (item.action !== 'UPDATE') {
+      return 0;
+    }
+
+    const payload = item.payload as TodoPayload;
+    const updatedTodo = payload?.todo;
+    if (!updatedTodo) {
+      return 0;
+    }
+
+    const previousTodo = payload?.snapshot?.find((t: ITodoJSON) => t.id === updatedTodo.id);
+    const previousDone = previousTodo?.done ?? !updatedTodo.done;
+
+    if (previousDone === updatedTodo.done) {
+      return 0;
+    }
+
+    const points = Math.max(updatedTodo.effort ?? 0, 0);
+    return updatedTodo.done ? points : -points;
   }
 
   // ==========================================
